@@ -19,7 +19,12 @@ test('sends validated keys to Windows helper without invoking a shell',async()=>
  const x=await sendHotkey('Alt+[',{run,platform:'win32'});
  assert.equal(x.ok,true);
  assert.equal(seen.file,'powershell.exe');
- assert.deepEqual(seen.args.slice(-2),['-Codes','164,219']);
+ assert.deepEqual(seen.args.slice(-4),['-Codes','164,219','-HoldMs','60']);
+ const mode=await sendHotkey('B',{run,platform:'win32',holdMs:550});
+ assert.equal(mode.ok,true);
+ assert.deepEqual(seen.args.slice(-4),['-Codes','66','-HoldMs','550']);
+ const tooLong=await sendHotkey('B',{run,platform:'win32',holdMs:2000});
+ assert.equal(tooLong.ok,false);
  assert.equal(seen.opts.windowsHide,true);
  const bad=await sendHotkey('; $(evil)',{run,platform:'win32'});
  assert.equal(bad.ok,false);

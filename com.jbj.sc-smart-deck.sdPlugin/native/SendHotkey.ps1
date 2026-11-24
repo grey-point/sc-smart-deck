@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Codes)
+param([Parameter(Mandatory=$true)][string]$Codes, [ValidateRange(40,1500)][int]$HoldMs=60)
 $ErrorActionPreference = 'Stop'
 
 # Only the VK list from input.js is accepted; never evaluate arbitrary scripts.
@@ -51,10 +51,10 @@ public static class SCSmartDeckInput {
     try { return string.Equals(Process.GetProcessById((int)pid).ProcessName, "StarCitizen", StringComparison.OrdinalIgnoreCase); }
     catch { return false; }
   }
-  public static void Send(int[] codes) {
+  public static void Send(int[] codes, int holdMs) {
     if (!GameIsForeground()) throw new InvalidOperationException("Star Citizen must be the foreground window.");
     for (int i=0;i<codes.Length;i++) Press(codes[i], false);
-    Thread.Sleep(60);
+    Thread.Sleep(holdMs);
     for (int i=codes.Length-1;i>=0;i--) Press(codes[i], true);
   }
   static void Press(int vk, bool up) {
@@ -68,4 +68,4 @@ public static class SCSmartDeckInput {
 }
 '@
 
-[SCSmartDeckInput]::Send($keys)
+[SCSmartDeckInput]::Send($keys, $HoldMs)

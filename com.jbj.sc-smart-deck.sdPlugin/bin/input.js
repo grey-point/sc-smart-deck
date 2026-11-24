@@ -36,13 +36,14 @@ const helper = fileURLToPath(new URL('../native/SendHotkey.ps1', import.meta.url
 /** Windows SendInput, blocked unless StarCitizen.exe owns foreground focus.
  * LIVE's telemetry API is read-only; this is not TriggerGameAction.
  * The helper is designed for an occasional toggle, not high-frequency combat macros. */
-export function sendHotkey(shortcut, { run = execFile, platform = process.platform } = {}) {
+export function sendHotkey(shortcut, { run = execFile, platform = process.platform, holdMs = 60 } = {}) {
   const codes = parseHotkey(shortcut);
   if (!codes) return Promise.resolve({ok:false,reason:'No valid hotkey configured'});
   if (platform !== 'win32') return Promise.resolve({ok:false,reason:'Windows required for keyboard fallback'});
+  if (!Number.isInteger(holdMs) || holdMs < 40 || holdMs > 1500) return Promise.resolve({ok:false,reason:'Invalid key hold duration'});
   return new Promise(resolve => run('powershell.exe', [
     '-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-    '-File', path.resolve(helper), '-Codes', codes.join(',')
+    '-File', path.resolve(helper), '-Codes', codes.join(','), '-HoldMs', String(holdMs)
   ], {windowsHide:true,timeout:6500,maxBuffer:8192}, (err,stdout,stderr)=>{
     if (err) return resolve({ok:false,reason: String(stderr || stdout || err.message).trim().slice(0,260)});
     resolve({ok:true,reason:'Windows accepted simulated key input; game confirmation requires telemetry'});

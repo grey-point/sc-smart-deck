@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.0)
+# SC Smart Deck (v0.2.1)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -18,7 +18,7 @@
 
 | Group | Telemetry-driven systems | Profile-derived keyboard fallback |
 | --- | --- | --- |
-| Flight | Gear, lights, VTOL, wing/ship transformation, NAV/SCM/STEALTH master mode | `N`, `L`, `K`, `'`, `B` |
+| Flight | Gear, lights, VTOL, wing/ship transformation, NAV/SCM master mode | `N`, `L`, `K`, `'`, `B` |
 | IFCS | Decoupled, G-Safe, ESP, cruise, proximity assist, advanced HUD, flight light amplification | `C`, `/`, `.`; other shortcuts deliberately unassigned |
 | Ship | Doors, door locks, port locks | `;`, `Alt+[`, `Alt+'` |
 | Power | Main, engines, shields, weapons, coolers, life support, gravity generators, sensors, shield emitters | `U`, `I`, `O`, `P`; others unassigned |
@@ -73,3 +73,10 @@ The plugin does not write to Star Citizen files, inspect the game's process memo
 - [Elgato Stream Deck SDK](https://docs.elgato.com/streamdeck/sdk/references/websocket/plugin/), including the restriction on switching to user-defined profiles.
 
 All included original Stream Deck artwork was supplied by the user for private use in this project.  Star Citizen and Elgato are trademarks of their respective owners.  This is an independent, unofficial plugin.
+
+## LIVE v0.2.1 control fixes
+
+- Master-mode (`B`) keyboard fallback now holds the key for 550 ms rather than a 60 ms tap, matching the LIVE long-press binding.  Other controls retain 60 ms.  Windows actual game validation is still required.
+- The unused STEALTH enum is not presented as a selectable master mode; only SCM and NAV are recognized.
+- Wing transformation (`\'`) continues to send the original profile hotkey, but the indicator remains UNKNOWN/UNAVAILABLE if the LIVE telemetry stream lacks the `transformation` field.  No optimistic state switching.
+- The original/default image mappings are **unchanged**, pending explicit review of the existing icon archive and the owner’s preferences.

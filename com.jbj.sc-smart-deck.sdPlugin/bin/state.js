@@ -13,7 +13,7 @@ export const FUNCTION_META = Object.freeze({
   lights:        { label: 'Exterior lights', group: 'Flight', hotkey: 'L', on: 'ON', off: 'OFF' },
   vtol:          { label: 'VTOL configuration', group: 'Flight', hotkey: 'K', on: 'DEPLOYED', off: 'RETRACTED' },
   transform:     { label: 'Ship transformation / wings', group: 'Flight', hotkey: "'", on: 'DEPLOYED', off: 'RETRACTED' },
-  master_nav:    { label: 'Master mode (NAV / SCM / STEALTH)', group: 'Flight', hotkey: 'B', on: 'NAV', off: 'SCM', tertiary: 'STEALTH' },
+  master_nav:    { label: 'Master mode (NAV / SCM)', group: 'Flight', hotkey: 'B', holdMs: 550, on: 'NAV', off: 'SCM' },
   decoupled:     { label: 'Decoupled flight', group: 'IFCS', hotkey: 'C', on: 'DECOUPLED', off: 'COUPLED' },
   gsafe:         { label: 'G-Safe', group: 'IFCS', hotkey: '/', on: 'ON', off: 'OFF' },
   esp:           { label: 'ESP', group: 'IFCS', hotkey: '.', on: 'ON', off: 'OFF' },
@@ -83,7 +83,7 @@ export function readState(id, vehicleFrame, actorFrame) {
     case 'master_nav': {
       if (!master) return 'unavailable';
       const mode = numberAt(master, 1, 0);
-      return mode === 1 ? 'on' : mode === 2 ? 'off' : mode === 3 ? 'tertiary' : 'unknown';
+      return mode === 1 ? 'on' : mode === 2 ? 'off' : 'unknown';
     }
     case 'decoupled': return availability(nested(flightSettings, 1), true);
     case 'esp': return availability(nested(flightSettings, 2));
@@ -116,6 +116,9 @@ export function readState(id, vehicleFrame, actorFrame) {
  * command support in a separate release. This LIVE-only version never calls one. */
 export function defaultHotkey(id) { return FUNCTION_META[id]?.hotkey ?? ''; }
 
+/** Hold actions like master-mode switching long enough for the game's long-press binding. */
+export function defaultHoldMs(id) { return FUNCTION_META[id]?.holdMs ?? 60; }
+
 export function actorContext(actorFrame) {
   const state = nested(actorFrame, 2);
   if (!state) return 'unknown';
@@ -131,5 +134,5 @@ export function actorContext(actorFrame) {
 
 export function shipMode(vehicleFrame) {
   const mode = numberAt(nested(vehicleFrame, 2, 12), 1, 0);
-  return mode === 1 ? 'NAV' : mode === 2 ? 'SCM' : mode === 3 ? 'STEALTH' : 'UNKNOWN';
+  return mode === 1 ? 'NAV' : mode === 2 ? 'SCM' : 'UNKNOWN';
 }

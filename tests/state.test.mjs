@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeVarint, encodeString, grpcFrame, GrpcDecoder, numberAt, fields } from '../com.jbj.sc-smart-deck.sdPlugin/bin/proto.js';
-import { FUNCTION_META, readState, defaultHotkey, actorContext, shipMode } from '../com.jbj.sc-smart-deck.sdPlugin/bin/state.js';
+import { FUNCTION_META, readState, defaultHotkey, defaultHoldMs, actorContext, shipMode } from '../com.jbj.sc-smart-deck.sdPlugin/bin/state.js';
 const v=(f,n)=>Buffer.concat([encodeVarint(f*8),encodeVarint(n)]);
 const m=(f,b)=>Buffer.concat([encodeVarint(f*8+2),encodeVarint(b.length),b]);
 const vehicle = state=>m(2,state);
@@ -22,14 +22,14 @@ test('landing gear / wings / VTOL transition and seated gating',()=>{
   assert.equal(readState('gear',vehicle(flightState(2,3)),actor(1)),'unknown');
 });
 
-test('SCM, NAV, STEALTH, and player contexts',()=>{
+test('SCM, NAV, unknown reserved enum, and player contexts',()=>{
   const mode=n=>vehicle(m(12,v(1,n)));
   assert.equal(readState('master_nav',mode(1),seated),'on');
   assert.equal(readState('master_nav',mode(2),seated),'off');
-  assert.equal(readState('master_nav',mode(3),seated),'tertiary');
+  assert.equal(readState('master_nav',mode(3),seated),'unknown');
   assert.equal(shipMode(mode(1)),'NAV');
   assert.equal(shipMode(mode(2)),'SCM');
-  assert.equal(shipMode(mode(3)),'STEALTH');
+  assert.equal(shipMode(mode(3)),'UNKNOWN');
   assert.equal(actorContext(actor(1)),'on-foot');
   assert.equal(actorContext(actor(2)),'eva');
   assert.equal(actorContext(actor(3,1)),'pilot');
@@ -73,6 +73,8 @@ test('defaults preserve actual user profile controls',()=>{
   assert.equal(defaultHotkey('transform'),"'");
   assert.equal(defaultHotkey('gear'),'N');
   assert.equal(defaultHotkey('master_nav'),'B');
+  assert.equal(defaultHoldMs('master_nav'),550);
+  assert.equal(defaultHoldMs('gear'),60);
   assert.equal(defaultHotkey('doors_closed'),';');
   assert.equal(defaultHotkey('doors_locked'),'Alt+[');
   assert.equal(defaultHotkey('port_locks'),"Alt+'");
