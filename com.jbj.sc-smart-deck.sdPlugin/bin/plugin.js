@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GameTelemetry } from './game.js';
-import { FUNCTION_META, defaultHotkey } from './state.js';
+import { FUNCTION_META, defaultHotkey, defaultHoldMs } from './state.js';
 import { sendHotkey } from './input.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,7 +24,7 @@ const imagePaths = Object.freeze({
   lights: { on: 'lights-on', off: 'lights-off' },
   vtol: { on: 'vtol-on', off: 'vtol-off' },
   transform: { on:'transform-on', off:'transform-off' },
-  master_nav: { on:'master_nav-on', off:'master_nav-off', tertiary:'master_nav-tertiary' },
+  master_nav: { on:'master_nav-on', off:'master_nav-off' },
   decoupled: { on:'decoupled-on', off:'decoupled-off' },
   gsafe: { on:'gsafe-on', off:'gsafe-off' },
   esp: { on:'esp-on', off:'esp-off' },
@@ -88,6 +88,7 @@ function configuredHotkey(key) {
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
+    diagnostics: telemetry?.diagnostics() ?? null,
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
@@ -127,9 +128,10 @@ async function onPress(context) {
   const before=stateFor(key);
   key.busy=true;
   try {
+    const holdMs=defaultHoldMs(id);
     const result=(process.env.NODE_ENV === 'test' && process.env.SC_SMART_DECK_TEST_KEY_LOG)
-      ? (fs.appendFileSync(process.env.SC_SMART_DECK_TEST_KEY_LOG, `${shortcut}\n`), {ok:true})
-      : await sendHotkey(shortcut);
+      ? (fs.appendFileSync(process.env.SC_SMART_DECK_TEST_KEY_LOG, `${shortcut}|${holdMs}\n`), {ok:true})
+      : await sendHotkey(shortcut, {holdMs});
     if (!keys.has(context)) return;
     if (!result.ok) {
       log(`Keyboard fallback for ${id}: ${result.reason}`);

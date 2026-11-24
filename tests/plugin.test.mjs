@@ -77,14 +77,14 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    const expectedUp=`data:image/png;base64,${fs.readFileSync(path.join(root,'com.jbj.sc-smart-deck.sdPlugin','imgs','gear-up.png')).toString('base64')}`;
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='gear'&&x.payload.image===expectedDown));
    event('keyDown','gear',{function:'gear'});
-   await until(()=>fs.readFileSync(log,'utf8').includes('N\n'));
+   await until(()=>fs.readFileSync(log,'utf8').includes('N|60\n'));
    assert.equal(messages.filter(x=>x.event==='setImage'&&x.context==='gear').at(-1).payload.image,expectedDown,'no optimistic icon change');
    emitter.write(grpcFrame(gearFrame(1)));
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='gear'&&x.payload.image===expectedUp));
    event('willAppear','doors',{function:'doors_closed'});
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='doors'));
    event('keyDown','doors',{function:'doors_closed'});
-   await until(()=>fs.readFileSync(log,'utf8').includes(';\n'));
+   await until(()=>fs.readFileSync(log,'utf8').includes(';|60\n'));
    assert.ok(calls.every(x=>x.endsWith('/TelemetryStream')),'NO 5.0 TriggerGameAction calls on LIVE');
    assert.equal(output.includes('uncaughtException'),false);
  }finally{

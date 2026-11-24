@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SC Smart Deck · LIVE</title>
 <style>
-:root {color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;padding:12px;background:#242424;color:#eee;font-size:12.5px}label{display:block;margin:13px 0 5px;font-weight:650}select,input[type=text],button{background:#383838;color:white;border:1px solid #666;border-radius:4px;padding:7px}select,input[type=text]{width:100%;box-sizing:border-box}p,small{color:#c3c3c3;line-height:1.5}.pair{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:9px;margin:6px 0 11px}.pair img{width:56px;height:56px;border-radius:7px;border:1px solid #555;background:#000;object-fit:contain}.pair button{font-size:11px;margin-top:5px}input[type=file]{width:100%;font-size:11px}.status{margin-top:15px;border-top:1px solid #454545;padding-top:11px}.warning{border-left:3px solid #d8a65a;padding-left:9px}.err{color:#ff9898}.status strong{color:#d9b571}.muted{opacity:.75}.hidden{display:none}
+:root {color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;padding:12px;background:#242424;color:#eee;font-size:12.5px}label{display:block;margin:13px 0 5px;font-weight:650}select,input[type=text],button{background:#383838;color:white;border:1px solid #666;border-radius:4px;padding:7px}select,input[type=text]{width:100%;box-sizing:border-box}p,small{color:#c3c3c3;line-height:1.5}.pair{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:9px;margin:6px 0 11px}.pair img{width:56px;height:56px;border-radius:7px;border:1px solid #555;background:#000;object-fit:contain}.pair button{font-size:11px;margin-top:5px}input[type=file]{width:100%;font-size:11px}.status{margin-top:15px;border-top:1px solid #454545;padding-top:11px}.warning{border-left:3px solid #d8a65a;padding-left:9px}.err{color:#ff9898}.status strong{color:#d9b571}.muted{opacity:.75}.hidden{display:none} .diag{width:100%;box-sizing:border-box;background:#171717;border:1px solid #666;border-radius:3px;color:#ddd;font:11px/1.4 monospace;padding:8px;resize:vertical}
 </style></head><body>
 <p class="warning"><b>LIVE only.</b> State comes from the game's read-only telemetry. Buttons send your configured Windows hotkeys only when Star Citizen is the focused window. No 5.0 PTU commands.</p>
 <label for="function">Ship system</label><select id="function"></select>
@@ -12,21 +12,27 @@
 <div id="images">
 <label id="onLabel" for="imageOn">Image while ON</label><div class="pair"><img id="onPreview" alt="On icon"><div><input id="imageOn" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageOn">Restore bundled</button></div></div>
 <label id="offLabel" for="imageOff">Image while OFF</label><div class="pair"><img id="offPreview" alt="Off icon"><div><input id="imageOff" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageOff">Restore bundled</button></div></div>
-<div id="tertiaryRow" class="hidden"><label for="imageTertiary">Image for STEALTH mode</label><div class="pair"><img id="tertiaryPreview" alt="Third-state icon"><div><input id="imageTertiary" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageTertiary">Restore bundled</button></div></div></div>
+<div id="tertiaryRow" class="hidden"><label for="imageTertiary">Image for unused third state</label><div class="pair"><img id="tertiaryPreview" alt="Third-state icon"><div><input id="imageTertiary" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageTertiary">Restore bundled</button></div></div></div>
 <label for="imageUnknown">Image when UNKNOWN / unavailable</label><div class="pair"><img id="unknownPreview" alt="Unknown icon"><div><input id="imageUnknown" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageUnknown">Restore bundled</button></div></div>
 </div>
 <div class="status">Current telemetry: <strong id="state">WAITING</strong><p class="muted" id="source"></p></div>
+<details class="status"><summary>LIVE telemetry diagnostics</summary>
+<p class="muted">Raw values update while this inspector is open.  If a field shows null, this game session is not currently transmitting that value.  Copy before and after using the control to compare.</p>
+<textarea id="diagnostics" class="diag" rows="13" readonly spellcheck="false">Waiting for LIVE telemetry...</textarea>
+<button type="button" id="copyDiagnostics">Copy diagnostics</button>
+</details>
 <p class="warning">No optimistic indicators. If the game does not report door or port-lock status, the button stays UNKNOWN even when its keyboard command is sent. Do not assign icons using Stream Deck's normal icon picker: use the image fields above.</p>
 <p id="err" class="err"></p>
 <script>
 (() => {
  const action='com.jbj.sc-smart-deck.ship-toggle';
- const catalog={"gear":{"label":"Landing gear","group":"Flight","hotkey":"N","on":"DOWN","off":"UP"},"lights":{"label":"Exterior lights","group":"Flight","hotkey":"L","on":"ON","off":"OFF"},"vtol":{"label":"VTOL configuration","group":"Flight","hotkey":"K","on":"DEPLOYED","off":"RETRACTED"},"transform":{"label":"Ship transformation / wings","group":"Flight","hotkey":"'","on":"DEPLOYED","off":"RETRACTED"},"master_nav":{"label":"Master mode (NAV / SCM / STEALTH)","group":"Flight","hotkey":"B","on":"NAV","off":"SCM","tertiary":"STEALTH"},"decoupled":{"label":"Decoupled flight","group":"IFCS","hotkey":"C","on":"DECOUPLED","off":"COUPLED"},"gsafe":{"label":"G-Safe","group":"IFCS","hotkey":"/","on":"ON","off":"OFF"},"esp":{"label":"ESP","group":"IFCS","hotkey":".","on":"ON","off":"OFF"},"cruise":{"label":"Cruise control","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"proximity":{"label":"Proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"advanced_hud":{"label":"Advanced HUD","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"night_vision":{"label":"Flight light amplification","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"doors_closed":{"label":"All doors","group":"Ship","hotkey":";","on":"CLOSED","off":"OPEN"},"doors_locked":{"label":"Door locks","group":"Ship","hotkey":"Alt+[","on":"LOCKED","off":"UNLOCKED"},"port_locks":{"label":"Port locks (keyboard only)","group":"Ship","hotkey":"Alt+'","on":"LOCKED","off":"UNLOCKED","readOnlyTelemetry":true},"power_main":{"label":"Ship main power","group":"Power","hotkey":"U","on":"ON","off":"OFF"},"power_engines":{"label":"Engine power","group":"Power","hotkey":"I","on":"ON","off":"OFF"},"power_shields":{"label":"Shield power","group":"Power","hotkey":"O","on":"ON","off":"OFF"},"power_weapons":{"label":"Weapon power","group":"Power","hotkey":"P","on":"ON","off":"OFF"},"power_coolers":{"label":"Cooler power (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_life":{"label":"Life support (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_gravity":{"label":"Gravity generators (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_sensors":{"label":"Sensors (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_emitters":{"label":"Shield emitters (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"}};
- const defaults={"gear":{"on":"gear-down","off":"gear-up"},"lights":{"on":"lights-on","off":"lights-off"},"vtol":{"on":"vtol-on","off":"vtol-off"},"transform":{"on":"transform-on","off":"transform-off"},"master_nav":{"on":"master_nav-on","off":"master_nav-off","tertiary":"master_nav-tertiary"},"decoupled":{"on":"decoupled-on","off":"decoupled-off"},"gsafe":{"on":"gsafe-on","off":"gsafe-off"},"esp":{"on":"esp-on","off":"esp-off"},"cruise":{"on":"cruise-on","off":"cruise-off"},"doors_closed":{"on":"doors-closed","off":"doors-open","unknown":"doors_closed-unknown"},"doors_locked":{"on":"locks-locked","off":"locks-unlocked","unknown":"doors_locked-unknown"},"port_locks":{"on":"locks-locked","off":"locks-unlocked","unknown":"port_locks-unknown"},"power_main":{"on":"power_main-on","off":"power_main-off"},"power_engines":{"on":"power-engines-on","off":"power-engines-off"},"power_shields":{"on":"power-shields-on","off":"power-shields-off"},"power_weapons":{"on":"power-weapons-on","off":"power-weapons-off"}};
+ const catalog={"gear":{"label":"Landing gear","group":"Flight","hotkey":"N","on":"DOWN","off":"UP"},"lights":{"label":"Exterior lights","group":"Flight","hotkey":"L","on":"ON","off":"OFF"},"vtol":{"label":"VTOL configuration","group":"Flight","hotkey":"K","on":"DEPLOYED","off":"RETRACTED"},"transform":{"label":"Ship transformation / wings","group":"Flight","hotkey":"'","on":"DEPLOYED","off":"RETRACTED"},"master_nav":{"label":"Master mode (NAV / SCM)","group":"Flight","hotkey":"B","on":"NAV","off":"SCM"},"decoupled":{"label":"Decoupled flight","group":"IFCS","hotkey":"C","on":"DECOUPLED","off":"COUPLED"},"gsafe":{"label":"G-Safe","group":"IFCS","hotkey":"/","on":"ON","off":"OFF"},"esp":{"label":"ESP","group":"IFCS","hotkey":".","on":"ON","off":"OFF"},"cruise":{"label":"Cruise control","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"proximity":{"label":"Proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"advanced_hud":{"label":"Advanced HUD","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"night_vision":{"label":"Flight light amplification","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"doors_closed":{"label":"All doors","group":"Ship","hotkey":";","on":"CLOSED","off":"OPEN"},"doors_locked":{"label":"Door locks","group":"Ship","hotkey":"Alt+[","on":"LOCKED","off":"UNLOCKED"},"port_locks":{"label":"Port locks (keyboard only)","group":"Ship","hotkey":"Alt+'","on":"LOCKED","off":"UNLOCKED","readOnlyTelemetry":true},"power_main":{"label":"Ship main power","group":"Power","hotkey":"U","on":"ON","off":"OFF"},"power_engines":{"label":"Engine power","group":"Power","hotkey":"I","on":"ON","off":"OFF"},"power_shields":{"label":"Shield power","group":"Power","hotkey":"O","on":"ON","off":"OFF"},"power_weapons":{"label":"Weapon power","group":"Power","hotkey":"P","on":"ON","off":"OFF"},"power_coolers":{"label":"Cooler power (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_life":{"label":"Life support (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_gravity":{"label":"Gravity generators (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_sensors":{"label":"Sensors (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_emitters":{"label":"Shield emitters (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"}};
+ const defaults={"gear":{"on":"gear-down","off":"gear-up"},"lights":{"on":"lights-on","off":"lights-off"},"vtol":{"on":"vtol-on","off":"vtol-off"},"transform":{"on":"transform-on","off":"transform-off"},"master_nav":{"on":"master_nav-on","off":"master_nav-off"},"decoupled":{"on":"decoupled-on","off":"decoupled-off"},"gsafe":{"on":"gsafe-on","off":"gsafe-off"},"esp":{"on":"esp-on","off":"esp-off"},"cruise":{"on":"cruise-on","off":"cruise-off"},"doors_closed":{"on":"doors-closed","off":"doors-open","unknown":"doors_closed-unknown"},"doors_locked":{"on":"locks-locked","off":"locks-unlocked","unknown":"doors_locked-unknown"},"port_locks":{"on":"locks-locked","off":"locks-unlocked","unknown":"port_locks-unknown"},"power_main":{"on":"power_main-on","off":"power_main-off"},"power_engines":{"on":"power-engines-on","off":"power-engines-off"},"power_shields":{"on":"power-shields-on","off":"power-shields-off"},"power_weapons":{"on":"power-weapons-on","off":"power-weapons-off"}};
  const imgBase='../imgs/';
  let socket, context, settings={};
  const $=id=>document.getElementById(id);
  const error=message=>$('err').textContent=message||'';
+ const requestStatus=()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));};
  const groups={};
  for(const [id,meta] of Object.entries(catalog)) {
    if(!groups[meta.group]) groups[meta.group]=document.createElement('optgroup');
@@ -78,6 +84,12 @@
      catch(e){error(e.message);}finally{e.target.value='';}
    });
  }
+ $('copyDiagnostics').addEventListener('click',async()=>{
+   const content=$('diagnostics').value;
+   try { await navigator.clipboard.writeText(content); }
+   catch { $('diagnostics').focus(); $('diagnostics').select(); document.execCommand('copy'); }
+ });
+ setInterval(requestStatus,1500);
  for(const btn of document.querySelectorAll('[data-clear]'))btn.addEventListener('click',()=>{delete settings[btn.dataset.clear];refresh();save();});
  window.connectElgatoStreamDeckSocket=(port,uuid,event,info,actionInfo)=>{
    context=uuid;try{const v=JSON.parse(actionInfo||'{}');settings=v.payload?.settings||v.settings||{};}catch{settings={};}
@@ -85,7 +97,7 @@
    socket.addEventListener('open',()=>{
      socket.send(JSON.stringify({event,uuid}));
      socket.send(JSON.stringify({event:'getSettings',action,context}));
-     socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));
+     requestStatus();
    });
    socket.addEventListener('message',evt=>{try{
      const msg=JSON.parse(evt.data);
@@ -93,6 +105,7 @@
      if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='status'){
        $('state').textContent=String(msg.payload.state).toUpperCase();
        $('source').textContent=msg.payload.source||'';
+       $('diagnostics').value=JSON.stringify(msg.payload.diagnostics??{telemetry:'unavailable'},null,2);
      }
    }catch(e){error(e.message);}});
    socket.addEventListener('close',()=>error('Stream Deck disconnected.'));

@@ -1,5 +1,5 @@
 import http2 from 'node:http2';
-import { GrpcDecoder, grpcFrame, nested } from './proto.js';
+import { GrpcDecoder, grpcFrame, nested, numberAt } from './proto.js';
 import { readState } from './state.js';
 
 const ENDPOINT = 'http://127.0.0.1:2942';
@@ -33,6 +33,34 @@ export class GameTelemetry {
   }
 
   state(id) { return readState(id, this.section('vehicle'), this.section('actor')); }
+
+  /** Small, read-only LIVE diagnostic snapshot.  Never guesses missing state.
+   * This deliberately excludes player identity and all other game telemetry.
+   * Values are raw protobuf enum numbers, not UI state interpretations. */
+  diagnostics() {
+    const now = Date.now();
+    const vehicleSection = this.sections.get('vehicle');
+    const actorSection = this.sections.get('actor');
+    const fresh = record => !!record && now - record.at < FRESH_MS;
+    const vehicleFrame = fresh(vehicleSection) ? vehicleSection.bytes : undefined;
+    const vehicle = nested(vehicleFrame, 2);
+    const flightState = nested(vehicle, 8, 1);
+    const master = nested(vehicle, 12);
+    const numeric = (buffer, field) => numberAt(buffer, field) ?? null;
+    return {
+      vehicle: fresh(vehicleSection) ? 'fresh' : vehicleSection ? 'stale' : 'absent',
+      actor: fresh(actorSection) ? 'fresh' : actorSection ? 'stale' : 'absent',
+      flightStatePresent: !!flightState,
+      masterModePresent: !!master,
+      landingGearRaw: numeric(flightState, 2),
+      vtolRaw: numeric(flightState, 3),
+      transformationRaw: numeric(flightState, 4),
+      masterModeRaw: numeric(master, 1),
+      // Include selected interpreted results for quick comparison with the UI.
+      transformationState: this.state('transform'),
+      masterModeState: this.state('master_nav'),
+    };
+  }
 
   checkFreshness() {
     this.onUpdate();
