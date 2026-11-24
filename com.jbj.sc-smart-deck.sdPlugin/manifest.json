@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "SC Smart Deck",
+  "Version": "0.2.0.0",
+  "Author": "JBJ",
+  "Description": "LIVE-first Star Citizen ship controls: game telemetry for state, actual profile hotkeys for input, and custom per-state icons.",
+  "Category": "Star Citizen",
+  "CategoryIcon": "imgs/category-icon",
+  "Icon": "imgs/plugin-icon",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "UUID": "com.jbj.sc-smart-deck",
+  "Actions": [
+    {
+      "Name": "Smart Ship Control",
+      "UUID": "com.jbj.sc-smart-deck.ship-toggle",
+      "Icon": "imgs/action-icon",
+      "Tooltip": "LIVE telemetry displays actual ship state; presses send your configurable Star Citizen hotkey.",
+      "PropertyInspectorPath": "ui/index.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/unknown-default",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}

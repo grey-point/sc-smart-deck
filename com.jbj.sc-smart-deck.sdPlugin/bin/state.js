@@ -1,0 +1,135 @@
+import { nested, numberAt } from './proto.js';
+
+/**
+ * LIVE-first catalog.  Default hotkeys come from the user's exported Star Citizen
+ * Stream Deck profile (not presumed factory binds).  Empty hotkey = display-only
+ * until explicitly configured.  No API action is sent on LIVE.
+ *
+ * 'on' and 'off' are technical states; associated default icons may depict the
+ * *next action*, as in the owner's current icon library.
+ */
+export const FUNCTION_META = Object.freeze({
+  gear:          { label: 'Landing gear', group: 'Flight', hotkey: 'N', on: 'DOWN', off: 'UP' },
+  lights:        { label: 'Exterior lights', group: 'Flight', hotkey: 'L', on: 'ON', off: 'OFF' },
+  vtol:          { label: 'VTOL configuration', group: 'Flight', hotkey: 'K', on: 'DEPLOYED', off: 'RETRACTED' },
+  transform:     { label: 'Ship transformation / wings', group: 'Flight', hotkey: "'", on: 'DEPLOYED', off: 'RETRACTED' },
+  master_nav:    { label: 'Master mode (NAV / SCM / STEALTH)', group: 'Flight', hotkey: 'B', on: 'NAV', off: 'SCM', tertiary: 'STEALTH' },
+  decoupled:     { label: 'Decoupled flight', group: 'IFCS', hotkey: 'C', on: 'DECOUPLED', off: 'COUPLED' },
+  gsafe:         { label: 'G-Safe', group: 'IFCS', hotkey: '/', on: 'ON', off: 'OFF' },
+  esp:           { label: 'ESP', group: 'IFCS', hotkey: '.', on: 'ON', off: 'OFF' },
+  cruise:        { label: 'Cruise control', group: 'IFCS', hotkey: '', on: 'ON', off: 'OFF' },
+  proximity:     { label: 'Proximity assist', group: 'IFCS', hotkey: '', on: 'ON', off: 'OFF' },
+  advanced_hud:  { label: 'Advanced HUD', group: 'IFCS', hotkey: '', on: 'ON', off: 'OFF' },
+  night_vision:  { label: 'Flight light amplification', group: 'IFCS', hotkey: '', on: 'ON', off: 'OFF' },
+  doors_closed:  { label: 'All doors', group: 'Ship', hotkey: ';', on: 'CLOSED', off: 'OPEN' },
+  doors_locked:  { label: 'Door locks', group: 'Ship', hotkey: 'Alt+[', on: 'LOCKED', off: 'UNLOCKED' },
+  port_locks:    { label: 'Port locks (keyboard only)', group: 'Ship', hotkey: "Alt+'", on: 'LOCKED', off: 'UNLOCKED', readOnlyTelemetry: true },
+  power_main:    { label: 'Ship main power', group: 'Power', hotkey: 'U', on: 'ON', off: 'OFF' },
+  power_engines: { label: 'Engine power', group: 'Power', hotkey: 'I', on: 'ON', off: 'OFF' },
+  power_shields: { label: 'Shield power', group: 'Power', hotkey: 'O', on: 'ON', off: 'OFF' },
+  power_weapons: { label: 'Weapon power', group: 'Power', hotkey: 'P', on: 'ON', off: 'OFF' },
+  power_coolers: { label: 'Cooler power (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  power_life:    { label: 'Life support (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  power_gravity: { label: 'Gravity generators (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  power_sensors: { label: 'Sensors (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  power_emitters:{ label: 'Shield emitters (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+});
+
+function deployment(value) {
+  switch (value) {
+    case 1: return 'off';
+    case 2: return 'moving';
+    case 3: return 'on';
+    case 4: return 'moving';
+    case undefined: return 'unavailable';
+    default: return 'unknown';
+  }
+}
+function boolean(value) {
+  return value === undefined ? 'unknown' : value ? 'on' : 'off';
+}
+function availability(bytes, invert = false) {
+  if (!bytes) return 'unavailable';
+  if (numberAt(bytes, 1, 0) !== 1) return 'unavailable';
+  const active = numberAt(bytes, 2, 0) === 1;
+  return active !== invert ? 'on' : 'off';
+}
+/** Raw protobuf sections, respecting field indices from the 5.0 extracted schema. */
+export function readState(id, vehicleFrame, actorFrame) {
+  if (!vehicleFrame) return 'unknown';
+  if (actorFrame) {
+    const locomotion = numberAt(nested(actorFrame, 2), 1);
+    if (locomotion !== undefined && locomotion !== 3) return 'unknown';
+  }
+  const vehicle = nested(vehicleFrame, 2);
+  if (!vehicle) return 'unknown';
+  const flight = nested(vehicle, 8);
+  const flightState = nested(flight, 1);
+  const flightSettings = nested(flight, 2);
+  const master = nested(vehicle, 12);
+  const doors = nested(vehicle, 6);
+  const power = nested(vehicle, 9);
+  const powerFields = {
+    power_main: 1, power_engines: 2, power_weapons: 3, power_coolers: 4,
+    power_life: 5, power_gravity: 6, power_sensors: 7, power_shields: 8,
+    power_emitters: 9,
+  };
+  if (id in powerFields) return power ? boolean(numberAt(power, powerFields[id], 0)) : 'unavailable';
+  switch (id) {
+    case 'gear': return flightState ? deployment(numberAt(flightState, 2)) : 'unavailable';
+    case 'vtol': return flightState ? deployment(numberAt(flightState, 3)) : 'unavailable';
+    case 'transform': return flightState ? deployment(numberAt(flightState, 4)) : 'unavailable';
+    case 'lights': return boolean(numberAt(vehicle, 5, 0));
+    case 'master_nav': {
+      if (!master) return 'unavailable';
+      const mode = numberAt(master, 1, 0);
+      return mode === 1 ? 'on' : mode === 2 ? 'off' : mode === 3 ? 'tertiary' : 'unknown';
+    }
+    case 'decoupled': return availability(nested(flightSettings, 1), true);
+    case 'esp': return availability(nested(flightSettings, 2));
+    case 'gsafe': return availability(nested(flightSettings, 4));
+    case 'cruise': return flightSettings ? boolean(numberAt(nested(flightSettings, 5), 2, 0)) : 'unavailable';
+    case 'proximity': return availability(nested(flightSettings, 8));
+    case 'advanced_hud': {
+      if (!flightSettings || !master) return 'unavailable';
+      const mode = numberAt(master, 1, 0);
+      if (mode !== 1 && mode !== 2) return 'unknown';
+      return boolean(numberAt(flightSettings, mode === 1 ? 13 : 12, 0));
+    }
+    case 'night_vision': return flightSettings ? boolean(numberAt(flightSettings, 19, 0)) : 'unavailable';
+    case 'doors_closed': {
+      if (!doors) return 'unavailable';
+      const value = numberAt(doors, 1, 0);
+      return value === 2 ? 'on' : value === 1 ? 'off' : 'unknown';
+    }
+    case 'doors_locked': {
+      if (!doors) return 'unavailable';
+      const value = numberAt(doors, 2, 0);
+      return value === 2 ? 'on' : value === 1 ? 'off' : 'unknown';
+    }
+    case 'port_locks': return 'unavailable'; // CIG has no distinct port-lock telemetry field.
+    default: return 'unknown';
+  }
+}
+
+/** When an actual 5.0 game action is eventually shipped in LIVE, add explicit
+ * command support in a separate release. This LIVE-only version never calls one. */
+export function defaultHotkey(id) { return FUNCTION_META[id]?.hotkey ?? ''; }
+
+export function actorContext(actorFrame) {
+  const state = nested(actorFrame, 2);
+  if (!state) return 'unknown';
+  const loc = numberAt(state, 1, 0);
+  if (loc === 1) return 'on-foot';
+  if (loc === 2) return 'eva';
+  if (loc === 3) {
+    const role = numberAt(state, 2, 0);
+    return role === 1 ? 'pilot' : role === 2 ? 'gunner' : 'seated';
+  }
+  return 'unknown';
+}
+
+export function shipMode(vehicleFrame) {
+  const mode = numberAt(nested(vehicleFrame, 2, 12), 1, 0);
+  return mode === 1 ? 'NAV' : mode === 2 ? 'SCM' : mode === 3 ? 'STEALTH' : 'UNKNOWN';
+}

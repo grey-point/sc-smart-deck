@@ -1,13 +1,75 @@
-# SC Smart Deck
+# SC Smart Deck (v0.2.0)
 
-A LIVE-first Star Citizen Stream Deck plugin based on the user's existing profile and icon library.
+**LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
-## Scope
+**Experimental, 24 November 2026:** 11 local unit/integration tests pass, including fake gRPC telemetry, button events and simulated keyboard dispatch.  **The Windows keyboard helper and physical Stream Deck have NOT yet been tested against Star Citizen LIVE.**  Windows `SendInput` may be ignored by the game/anti-cheat or require timing adjustments.  Treat the release as a test build, not a confirmed working replacement for your conventional hotkeys.
 
-- Live ship indicators from the game's local telemetry API.
-- Configurable keyboard fallback for LIVE (no PTU-only action RPCs).
-- State-dependent custom PNGs with honest UNKNOWN state.
-- 24 ship-system options, including gear, VTOL, transformation/wings, NAV/SCM, IFCS, doors, locks and power systems.
-- Opt-in migration without modifying the original Stream Deck profile.
+## Install
 
-v0.2.0 is an experimental build.  Local protocol/unit tests pass; real Windows game/Stream Deck testing remains outstanding.  The source archive and installer are supplied in the development conversation while GitHub source control is being established.
+1. Back up your current Star Citizen Stream Deck profile in Stream Deck Preferences → Profiles → Export.  Your original exported copy is not modified by this project.
+2. Exit the RSI Launcher and Star Citizen completely.  In PowerShell run `setx GRPC_CLIENT_SERVER_ENABLED true`.  Restart the launcher and Star Citizen **LIVE** (4.10.3 as of this build).  Telemetry starts when your character spawns.  No `user.cfg` edit is required for this LIVE configuration.
+3. Double-click the packaged `SC-Smart-Deck-0.2.0.streamDeckPlugin`, if accepted by Elgato.  Alternatively package with the official Stream Deck CLI (see below).  **The downloadable package is experimental and has not been validated by Elgato's CLI.**
+4. In Stream Deck, select your existing Star Citizen profile or make a disposable test copy.  Drag **Star Citizen → Smart Ship Control** to an unused key.  Choose the ship system in its property inspector.
+5. The default keyboard shortcut comes from the actual *Star Citizen.streamDeckProfile* provided by the owner, not the game's presumed default bind.  If you've changed a binding, type the correct shortcut into the button settings, e.g. `N`, `Alt+[`, `Alt+'` or `B`.
+6. Do not set a custom key icon with Stream Deck's standard icon picker.  Use the plugin's **Image when ON**, **Image when OFF**, **Image for STEALTH** (when available), and **Image when UNKNOWN** selectors; normal Stream Deck icon overrides can defeat dynamic `setImage()` updates.
+7. **Keep Star Citizen in the foreground** when pressing a plugin button.  This is enforced by our local Windows keyboard helper, preventing accidental keypresses in other applications.
+
+## Supported systems (24)
+
+| Group | Telemetry-driven systems | Profile-derived keyboard fallback |
+| --- | --- | --- |
+| Flight | Gear, lights, VTOL, wing/ship transformation, NAV/SCM/STEALTH master mode | `N`, `L`, `K`, `'`, `B` |
+| IFCS | Decoupled, G-Safe, ESP, cruise, proximity assist, advanced HUD, flight light amplification | `C`, `/`, `.`; other shortcuts deliberately unassigned |
+| Ship | Doors, door locks, port locks | `;`, `Alt+[`, `Alt+'` |
+| Power | Main, engines, shields, weapons, coolers, life support, gravity generators, sensors, shield emitters | `U`, `I`, `O`, `P`; others unassigned |
+
+**Important:** The API does **not** expose a separate *port-lock* state, so this is a keyboard-only control with an UNKNOWN indicator.  Door and door-lock state fields exist but may not be transmitted in LIVE; their configured hotkeys still work independently of telemetry.  Some ships do not report transformation or other state fields.  The plugin shows UNKNOWN or UNAVAILABLE instead of assuming a result.
+
+While the ship's state is **known** and a button is pressed, the icon changes only when telemetry reports the new state.  While the state is **unknown**, the button can still send its valid configured hotkey, but cannot claim an on/off result.  Pressing a display-only button sends nothing.
+
+The default images use a carefully selected **subset of the original user-supplied PNGs** (not the entire 5,205-file collection).  No new icon visual standard is introduced in this version.  For functions without an appropriate pair of existing images, UNKNOWN artwork is used until custom icons are assigned.  Wing transformation is a generic control for the Scorpius, Reliant, Corsair, and other applicable ships; whether LIVE reports transformation state is ship-dependent.
+
+## Source and local tests
+
+Required: Node.js 22 or newer for local tests; Stream Deck app 7.1 or newer; Windows 10 or 11 for actual keyboard input.
+
+```powershell
+npm run check
+npm test
+```
+
+Tests cover protobuf decoding, known status mappings, control availability, original hotkeys, shortcut validation, simulated Stream Deck state updates and keyboard dispatch, and a local mock gRPC telemetry server.  The native Windows `SendInput` call itself cannot be tested in Linux and requires an on-device integration check.
+
+If using Elgato's official CLI (requires access to its npm package):
+
+```powershell
+npm run validate
+npm run pack
+```
+
+The source archive includes the complete `.sdPlugin` folder, PNG images and Windows helper.  Double-clicking the `.streamDeckPlugin` package **may fail if Elgato requires official packaging**.  If that happens, do not alter your real profile; report the exact error.  A fresh official package can be produced using `streamdeck pack`.
+
+## Architecture and safety
+
+- `bin/proto.js`: minimal dependency-free protobuf/gRPC frame decoder.
+- `bin/game.js`: read-only local HTTP/2 `TelemetryStream`, three-second per-section freshness, retry.
+- `bin/state.js`: 24 system mappings, NAV/SCM and flight/crew context helpers.
+- `bin/input.js`: Windows hotkey parser and bounded execution of the native helper.
+- `native/SendHotkey.ps1`: Windows `SendInput` helper.  Sends only allowlisted virtual-key combinations, and only if foreground process is `StarCitizen.exe`.
+- `bin/plugin.js`: Stream Deck WebSocket actions, image caching, conservative state confirmation, live property inspector status.
+- `ui/index.html`: per-key ship function, optional display-only mode, keyboard shortcut and optional custom state images.
+
+The plugin does not write to Star Citizen files, inspect the game's process memory, contact an Internet server, or send PTU `TriggerGameAction` commands.  It does not automate self-destruct, eject, or combat fire.  The only input is the exact per-key user-selected shortcut.  It does not offer helmet-equipped, inventory, or cargo states because CIG's telemetry does not expose them.
+
+## Not implemented yet
+
+- Automatic page switching between **Combat / Flight / On Foot / Stealth**: the raw API contains SCM/NAV and seat state, but Elgato restricts `switchToProfile` to profiles shipped with the plugin.  An edited, explicitly user-approved copy of the existing nine-page profile will be required.  This build deliberately does not modify the profile or pretend it can navigate arbitrary pages.
+- One-click migration of existing 175+ hotkey actions, 5,205-icon searchable library, ship-aware artwork, numeric cockpit gauges.
+- Verified real-game compatibility for every function and every ship.
+
+## References
+
+- [Community extracted 5.0 schema](https://github.com/Sokren/sc-telemetry-deck/blob/main/schema/sc_extrait.proto), used to establish field numbers; LIVE field population still requires verification.
+- [Elgato Stream Deck SDK](https://docs.elgato.com/streamdeck/sdk/references/websocket/plugin/), including the restriction on switching to user-defined profiles.
+
+All included original Stream Deck artwork was supplied by the user for private use in this project.  Star Citizen and Elgato are trademarks of their respective owners.  This is an independent, unofficial plugin.
