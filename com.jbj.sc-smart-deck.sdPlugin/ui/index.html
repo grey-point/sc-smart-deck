@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SC Smart Deck · LIVE</title>
 <style>
-:root {color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;padding:12px;background:#242424;color:#eee;font-size:12.5px}label{display:block;margin:13px 0 5px;font-weight:650}select,input[type=text],button{background:#383838;color:white;border:1px solid #666;border-radius:4px;padding:7px}select,input[type=text]{width:100%;box-sizing:border-box}p,small{color:#c3c3c3;line-height:1.5}.pair{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:9px;margin:6px 0 11px}.pair img{width:56px;height:56px;border-radius:7px;border:1px solid #555;background:#000;object-fit:contain}.pair button{font-size:11px;margin-top:5px}input[type=file]{width:100%;font-size:11px}.status{margin-top:15px;border-top:1px solid #454545;padding-top:11px}.warning{border-left:3px solid #d8a65a;padding-left:9px}.err{color:#ff9898}.status strong{color:#d9b571}.muted{opacity:.75}.hidden{display:none}
+:root {color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;padding:12px;background:#242424;color:#eee;font-size:12.5px}label{display:block;margin:13px 0 5px;font-weight:650}select,input[type=text],button{background:#383838;color:white;border:1px solid #666;border-radius:4px;padding:7px}select,input[type=text]{width:100%;box-sizing:border-box}p,small{color:#c3c3c3;line-height:1.5}.pair{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:9px;margin:6px 0 11px}.pair img{width:56px;height:56px;border-radius:7px;border:1px solid #555;background:#000;object-fit:contain}.pair button{font-size:11px;margin-top:5px}input[type=file]{width:100%;font-size:11px}.status{margin-top:15px;border-top:1px solid #454545;padding-top:11px}.warning{border-left:3px solid #d8a65a;padding-left:9px}.err{color:#ff9898}.status strong{color:#d9b571}.muted{opacity:.75}.hidden{display:none} .diag{width:100%;box-sizing:border-box;background:#171717;border:1px solid #666;border-radius:3px;color:#ddd;font:11px/1.4 monospace;padding:8px;resize:vertical}
 </style></head><body>
 <p class="warning"><b>LIVE only.</b> State comes from the game's read-only telemetry. Buttons send your configured Windows hotkeys only when Star Citizen is the focused window. No 5.0 PTU commands.</p>
 <label for="function">Ship system</label><select id="function"></select>
@@ -16,6 +16,11 @@
 <label for="imageUnknown">Image when UNKNOWN / unavailable</label><div class="pair"><img id="unknownPreview" alt="Unknown icon"><div><input id="imageUnknown" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageUnknown">Restore bundled</button></div></div>
 </div>
 <div class="status">Current telemetry: <strong id="state">WAITING</strong><p class="muted" id="source"></p></div>
+<details class="status"><summary>LIVE telemetry diagnostics</summary>
+<p class="muted">Raw values update while this inspector is open.  If a field shows null, this game session is not currently transmitting that value.  Copy before and after using the control to compare.</p>
+<textarea id="diagnostics" class="diag" rows="13" readonly spellcheck="false">Waiting for LIVE telemetry...</textarea>
+<button type="button" id="copyDiagnostics">Copy diagnostics</button>
+</details>
 <p class="warning">No optimistic indicators. If the game does not report door or port-lock status, the button stays UNKNOWN even when its keyboard command is sent. Do not assign icons using Stream Deck's normal icon picker: use the image fields above.</p>
 <p id="err" class="err"></p>
 <script>
@@ -27,6 +32,7 @@
  let socket, context, settings={};
  const $=id=>document.getElementById(id);
  const error=message=>$('err').textContent=message||'';
+ const requestStatus=()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));};
  const groups={};
  for(const [id,meta] of Object.entries(catalog)) {
    if(!groups[meta.group]) groups[meta.group]=document.createElement('optgroup');
@@ -78,6 +84,12 @@
      catch(e){error(e.message);}finally{e.target.value='';}
    });
  }
+ $('copyDiagnostics').addEventListener('click',async()=>{
+   const content=$('diagnostics').value;
+   try { await navigator.clipboard.writeText(content); }
+   catch { $('diagnostics').focus(); $('diagnostics').select(); document.execCommand('copy'); }
+ });
+ setInterval(requestStatus,1500);
  for(const btn of document.querySelectorAll('[data-clear]'))btn.addEventListener('click',()=>{delete settings[btn.dataset.clear];refresh();save();});
  window.connectElgatoStreamDeckSocket=(port,uuid,event,info,actionInfo)=>{
    context=uuid;try{const v=JSON.parse(actionInfo||'{}');settings=v.payload?.settings||v.settings||{};}catch{settings={};}
@@ -85,7 +97,7 @@
    socket.addEventListener('open',()=>{
      socket.send(JSON.stringify({event,uuid}));
      socket.send(JSON.stringify({event:'getSettings',action,context}));
-     socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));
+     requestStatus();
    });
    socket.addEventListener('message',evt=>{try{
      const msg=JSON.parse(evt.data);
@@ -93,6 +105,7 @@
      if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='status'){
        $('state').textContent=String(msg.payload.state).toUpperCase();
        $('source').textContent=msg.payload.source||'';
+       $('diagnostics').value=JSON.stringify(msg.payload.diagnostics??{telemetry:'unavailable'},null,2);
      }
    }catch(e){error(e.message);}});
    socket.addEventListener('close',()=>error('Stream Deck disconnected.'));

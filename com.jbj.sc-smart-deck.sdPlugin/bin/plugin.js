@@ -88,6 +88,7 @@ function configuredHotkey(key) {
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
+    diagnostics: telemetry?.diagnostics() ?? null,
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }

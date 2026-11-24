@@ -80,3 +80,7 @@ All included original Stream Deck artwork was supplied by the user for private u
 - The unused STEALTH enum is not presented as a selectable master mode; only SCM and NAV are recognized.
 - Wing transformation (`\'`) continues to send the original profile hotkey, but the indicator remains UNKNOWN/UNAVAILABLE if the LIVE telemetry stream lacks the `transformation` field.  No optimistic state switching.
 - The original/default image mappings are **unchanged**, pending explicit review of the existing icon archive and the owner’s preferences.
+
+## Diagnosing unreported states in LIVE
+
+Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnostics**.  The panel displays a refreshed, copyable snapshot of raw landing gear, VTOL, transformation, and master-mode fields.  Values are numeric protobuf enums or `null` if the game is not transmitting them.  To troubleshoot a ship, copy the snapshot, operate a control in-game, and copy a second snapshot.  A missing telemetry field is a game-data limitation, not evidence that the keyboard command failed.  This panel does not transmit anything or expose sensitive game/account data.
