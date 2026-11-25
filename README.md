@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.6)
+# SC Smart Deck (v0.2.7)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -118,3 +118,7 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 - Single searchable function picker with individual Character, Environment, Flight, Flight assistance, Flight instruments, Weapons, Ship systems, Warnings and Context entries. Legacy metric/annunciator settings resolve transparently. Control, Artwork, Diagnostics tabs; relevant settings only, live preview, no periodic reset of edited text. Per-function configuration retained if changing function and returning. Shared generated catalog removes duplicated metadata.
 - Breathable atmosphere, pressure, external temperature, radiation, gravity, intoxication, G-force and atmospheric density added. Unverified units are explicitly raw. Breathable is a proto3 bool only when actor environment is present. No data is distinct from false.
 - Test on-foot and EVA pages include breathable atmosphere. Existing user profiles untouched. Generated numeric/context/warning artwork is not customizable via state images. No change to game-control RPC or automatic layout routing.
+
+## LIVE v0.2.7
+
+Artwork import compatibility: decode normal image data URLs first, then try bitmap and object URL paths; recognize actual PNG/JPEG/WebP/GIF/BMP contents even with missing or incorrect MIME labels; preserve decoded 288px PNGs when possible, otherwise resize to PNG. 12 MB input limit, explicit import progress and errors. Existing artwork/settings unchanged. Actual embedded-browser regression requires hardware confirmation.

@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+const readIcon=window.SC_IMAGE_IMPORT.importIcon;
 const {controls,groups}=window.SC_CATALOG;
 const action='com.jbj.sc-smart-deck.ship-toggle';
 const $=id=>document.getElementById(id);
@@ -66,13 +67,13 @@ function renderArt(){
  const rows=[['imageOn',c.on||'ON','on'],['imageOff',c.off||'OFF','off'],['imageStatic','State not reported','unavailable'],['imageUnknown','Disconnected / unknown','unknown']];
  $('artRows').replaceChildren(...rows.map(([field,title,key])=>{
   const row=document.createElement('div');row.className='art';const img=document.createElement('img');img.alt=title;img.src=a[field]||settings[field]||defaults[key]||'../imgs/unknown.png';const div=document.createElement('div'),strong=document.createElement('strong');strong.textContent=title;div.appendChild(strong);
-  const buttons=document.createElement('div');buttons.className='row';const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';
+  const buttons=document.createElement('div');buttons.className='row';const file=document.createElement('input');file.type='file';file.accept='.png,.jpg,.jpeg,.webp,.gif,.bmp,image/png,image/jpeg,image/webp,image/gif,image/bmp';
   const choose=document.createElement('button');choose.type='button';choose.textContent='Choose image';choose.addEventListener('click',()=>file.click());const reset=document.createElement('button');reset.type='button';reset.textContent=scope==='ship'?'Use default':'Reset';reset.disabled=!a[field];reset.addEventListener('click',()=>setArtwork(field,undefined));
-  file.addEventListener('change',async()=>{const fn=selected,targetScope=scope,targetShip=ship?.key;try{const f=file.files?.[0];if(!f)return;const data=await readIcon(f);if(fn!==selected||targetScope!==scope||(scope==='ship'&&targetShip!==ship?.key))throw Error('Selection changed. Choose the image again.');setArtwork(field,data);error('');}catch(e){error(e.message);}finally{file.value='';}});
+  file.addEventListener('change',async()=>{const fn=selected,targetScope=scope,targetShip=ship?.key;try{const f=file.files?.[0];if(!f)return;error('');choose.disabled=true;choose.textContent='Importing…';const data=await readIcon(f);if(fn!==selected||targetScope!==scope||(scope==='ship'&&targetShip!==ship?.key))throw Error('Selection changed. Choose the image again.');setArtwork(field,data);error('');}catch(e){error(e.message);}finally{file.value='';choose.disabled=false;choose.textContent='Choose image';}});
   buttons.append(choose,reset,file);div.appendChild(buttons);const hint=document.createElement('small');hint.textContent=a[field]?'Custom':scope==='ship'&&settings[field]?'Inherited from all ships':'Bundled';div.appendChild(hint);row.append(img,div);return row;
  }));
 }
-async function readIcon(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('Choose PNG, JPEG or WebP.');if(file.size>2*1024*1024)throw Error('Image exceeds 2 MB.');const img=await createImageBitmap(file);try{const c=document.createElement('canvas');c.width=c.height=288;const x=c.getContext('2d'),s=Math.min(288/img.width,288/img.height),w=img.width*s,h=img.height*s;x.drawImage(img,(288-w)/2,(288-h)/2,w,h);const data=c.toDataURL('image/png');if(data.length>450000)throw Error('Resized image is too large.');return data;}finally{img.close();}}
+
 $('artScope').addEventListener('change',()=>{scope=$('artScope').value;artSignature='';renderArt();});
 function renderDiagnostics(){
  $('diagStatus').textContent='Actor: '+(report.actor||'unknown')+' · Vehicle: '+(report.vehicle||'unknown')+' · '+(report.context||'unknown');
