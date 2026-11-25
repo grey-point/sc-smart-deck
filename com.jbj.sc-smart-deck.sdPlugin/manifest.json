@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "SC Smart Deck",
-  "Version": "0.2.5.0",
+  "Version": "0.2.6.0",
   "Author": "JBJ",
   "Description": "LIVE-first Star Citizen ship controls: game telemetry for state, actual profile hotkeys for input, and custom per-state icons.",
   "Category": "Star Citizen",

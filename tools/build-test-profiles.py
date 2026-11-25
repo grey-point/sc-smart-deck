@@ -18,11 +18,11 @@ def metric(id):return {"function":"metric","metric":id,"pressMode":"display"}
 def warning(id):return {"function":"annunciator","warning":id,"pressMode":"display"}
 def fn(id):return {"function":id}
 pages=[
- [metric("health"),metric("oxygen"),metric("hunger"),metric("thirst"),metric("heart"),metric("temp")],
+ [fn("breathable"),metric("health"),metric("oxygen"),metric("hunger"),metric("thirst"),metric("heart"),metric("temp"),metric("pressure"),metric("external_temp"),metric("radiation"),metric("gravity")],
  [fn("gear"),fn("vtol"),fn("lights"),fn("decoupled"),fn("master_nav"),fn("power_main"),fn("power_engines"),metric("hydrogen"),metric("speed"),metric("boost"),warning("misl"),fn("ship_identity")],
  [fn("ship_identity"),warning("misl"),metric("decoys"),metric("noise"),fn("turret_light"),metric("health")],
  [fn("ship_identity"),metric("health"),metric("oxygen"),metric("hunger"),metric("thirst")],
- [metric("oxygen"),metric("health"),metric("heart"),metric("temp"),metric("thirst")]
+ [fn("breathable"),metric("oxygen"),metric("health"),metric("heart"),metric("temp"),metric("thirst")]
 ]
 for typ,cols,rows in [(0,5,3),(1,3,2),(2,8,4),(7,4,2),(8,4,2)]:
     root=uid(str(typ)).upper()+".sdProfile"

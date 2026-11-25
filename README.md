@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.5)
+# SC Smart Deck (v0.2.6)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -112,3 +112,9 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 - Numeric telemetry display with selectable fuel, boost, speed, altitude, actor vitals and countermeasure counts. Threshold warnings configurable per key; heading explicitly raw. Reject float sentinel and absent optional messages; units beyond logged ratios are provisional.
 - Weapon settings and turret light indicators are display-only until user assigns hotkeys. Ship annunciators show actual enum status. No combat automation. No new game RPC.
 - Human-readable ship labels prefer class name. Installed schema cache fingerprint uses path, size and modification time, rechecks every minute and requires reinspection after patch; not a cryptographic integrity check. Compact diagnostics delta encode history, full report remains available.
+
+## LIVE v0.2.6
+
+- Single searchable function picker with individual Character, Environment, Flight, Flight assistance, Flight instruments, Weapons, Ship systems, Warnings and Context entries. Legacy metric/annunciator settings resolve transparently. Control, Artwork, Diagnostics tabs; relevant settings only, live preview, no periodic reset of edited text. Per-function configuration retained if changing function and returning. Shared generated catalog removes duplicated metadata.
+- Breathable atmosphere, pressure, external temperature, radiation, gravity, intoxication, G-force and atmospheric density added. Unverified units are explicitly raw. Breathable is a proto3 bool only when actor environment is present. No data is distinct from false.
+- Test on-foot and EVA pages include breathable atmosphere. Existing user profiles untouched. Generated numeric/context/warning artwork is not customizable via state images. No change to game-control RPC or automatic layout routing.

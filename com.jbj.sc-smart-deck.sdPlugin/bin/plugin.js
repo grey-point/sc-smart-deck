@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {CONTROLS,controlId,normalizeSettings} from './catalog.js';
 import {METRICS,WARNINGS,thresholdStatus,targetPage,profileForDevice} from './features.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,7 @@ const imagePaths = Object.freeze({
 });
 // Temporary neutral artwork. Does not assert the current state of an unsupported control.
 const staticLabels={master_nav:['SCM / NAV','TOGGLE'],transform:['WING','TOGGLE'],doors_closed:['OPEN / CLOSE','DOORS'],doors_locked:['LOCK / UNLOCK','DOORS'],port_locks:['LOCK / UNLOCK','PORTS']};
-const shortLabels={staggered_fire:'STAGGER',gimbals_locked:'GIMBAL LOCK',precision_lines:'PRECISION',magnified_ui:'MAGNIFY',lag_pips:'LAG PIPS',single_pips:'SINGLE PIPS',fading_pips:'FADING PIPS',convergence:'CONVERGE',turret_light:'TURRET LIGHT',speed_limiter:'SPEED LIMIT',gravity_comp:'GRAV COMP',landing_proximity:'LAND PROX',stability:'STABILITY',ifcs_core:'IFCS CORE',wind_comp:'WIND COMP',command_behaviour:'CMD BEHAV',spacebrake_boost:'BRAKE BOOST',hud_scm:'SCM HUD',hud_nav:'NAV HUD',hud_labels:'HUD LABELS',course_prediction:'COURSE PRED',gsafe_boost:'GSAFE BOOST',proximity:'PROX ASSIST',advanced_hud:'ADV HUD',night_vision:'FLIGHT LIGHT',power_coolers:'COOLERS',power_life:'LIFE SUPPORT',power_gravity:'GRAVITY',power_sensors:'SENSORS',power_emitters:'SHIELD EMIT'};
+const shortLabels={breathable:'ATMOSPHERE',staggered_fire:'STAGGER',gimbals_locked:'GIMBAL LOCK',precision_lines:'PRECISION',magnified_ui:'MAGNIFY',lag_pips:'LAG PIPS',single_pips:'SINGLE PIPS',fading_pips:'FADING PIPS',convergence:'CONVERGE',turret_light:'TURRET LIGHT',speed_limiter:'SPEED LIMIT',gravity_comp:'GRAV COMP',landing_proximity:'LAND PROX',stability:'STABILITY',ifcs_core:'IFCS CORE',wind_comp:'WIND COMP',command_behaviour:'CMD BEHAV',spacebrake_boost:'BRAKE BOOST',hud_scm:'SCM HUD',hud_nav:'NAV HUD',hud_labels:'HUD LABELS',course_prediction:'COURSE PRED',gsafe_boost:'GSAFE BOOST',proximity:'PROX ASSIST',advanced_hud:'ADV HUD',night_vision:'FLIGHT LIGHT',power_coolers:'COOLERS',power_life:'LIFE SUPPORT',power_gravity:'GRAVITY',power_sensors:'SENSORS',power_emitters:'SHIELD EMIT'};
 const escapeXml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
 function labelImage(lines,footer='',highlight=false){
  const linesSafe=lines.slice(0,3).map(x=>String(x).slice(0,32));
@@ -70,6 +71,7 @@ function validImage(x) {
 }
 function imageFor(id, state, settings, gameContext, ship) {
   settings=scopedSettings(settings,ship);
+  if(id==='breathable'&&['on','off'].includes(state)){const custom=settings[state==='on'?'imageOn':'imageOff'];if(validImage(custom))return custom;return labelImage(['ATMOSPHERE',state==='on'?'BREATHABLE':'UNBREATHABLE'],state==='on'?'SAFE TO BREATHE':'DO NOT BREATHE',state==='off');}
   if(id==='context')return labelImage([String(gameContext||'unknown').toUpperCase()],'CONTEXT');
   if(id==='ship_identity'){const label=ship?.displayName||ship?.name||ship?.className||'NO SHIP';const words=label.toUpperCase().split(/\s+/);const lines=[];for(const word of words){if(lines.length&&lines.at(-1).length+word.length<15)lines[lines.length-1]+=' '+word;else lines.push(word);}return labelImage(lines,'SHIP');}
   if(state==='unavailable'&&staticLabels[id]) {
@@ -107,18 +109,18 @@ function send(event, context, payload) {
 }
 function keyFunction(key) {
   const id=key.settings.function;
-  return id && FUNCTION_META[id] ? id : 'gear';
+  return id==='breathable'||(id&&Object.hasOwn(FUNCTION_META,id)) ? id : 'gear';
 }
-function stateFor(key) { return telemetry?.state(keyFunction(key)) ?? 'unknown'; }
+function stateFor(key) { const id=keyFunction(key);if(id==='metric')return telemetry?.metric(key.settings.metric||'hydrogen')!=null?'on':'unknown';if(id==='annunciator')return telemetry?.warning(key.settings.warning||'misl')!=null?'on':'unknown';if(id==='context_switch')return routeStatus(key).armed?'on':'off';return telemetry?.state(id) ?? 'unknown'; }
 function configuredHotkey(key) {
   // Explicit blank means disabled; undefined means use the mapped default from the exported profile.
   return typeof key.settings.hotkey === 'string' ? key.settings.hotkey : defaultHotkey(keyFunction(key));
 }
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
-    event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
+    event:'status', state:stateFor(key), hotkey:configuredHotkey(key), control:controlId(key.settings), preview:renderKey(key,stateFor(key)), reading:keyFunction(key)==='metric'?telemetry?.metric(key.settings.metric||'hydrogen')??null:keyFunction(key)==='annunciator'?telemetry?.warning(key.settings.warning||'misl')??null:null,
     defaultArtwork:Object.fromEntries(['on','off','unknown','unavailable'].map(state=>[state,imageFor(keyFunction(key),state,{},telemetry?.context(),telemetry?.ship())])),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.5', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.6', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
@@ -172,12 +174,12 @@ async function onPress(context) {
     const page=targetPage(telemetry?.context());if(page===null){send('showAlert',context);return;}
     routing.set(key.device,{armed:true,lastRequest:Date.now(),lastTarget:key.settings.testPage===page?null:page});if(key.settings.testPage!==page)switchPage(context,key,page);refresh();return;
   }
-  if (key.settings.pressMode === 'display' || FUNCTION_META[keyFunction(key)].displayOnly) return;
+  if (key.settings.pressMode === 'display' || (CONTROLS[controlId(key.settings)]?.displayOnly)) return;
   const id=keyFunction(key);
   const shortcut=configuredHotkey(key);
   if (!shortcut.trim()) {
+    // Unassigned shortcuts are display-only, not errors.
     log(`${id}: no shortcut assigned; display only`);
-    send('showAlert',context);
     return;
   }
   const before=stateFor(key);
@@ -208,14 +210,14 @@ function onEvent(event) {
   if (event.action && event.action !== actionId) return;
   switch (event.event) {
     case 'willAppear':
-      keys.set(context,{device:event.device,settings:event.payload?.settings||{},lastImage:null,pending:null,busy:false,lastPress:0});
+      keys.set(context,{device:event.device,settings:normalizeSettings(event.payload?.settings||{}),lastImage:null,pending:null,busy:false,lastPress:0});
       send('setTitle',context,{title:'',target:0});
       refresh();
       break;
     case 'willDisappear': {const key=keys.get(context);keys.delete(context);if(key&&keyFunction(key)==='context_switch'&&!Number.isInteger(key.settings.testPage)&&routing.get(key.device)?.armed&&Date.now()-routing.get(key.device).lastRequest>2000)routing.delete(key.device);break;}
     case 'didReceiveSettings': {
       const key=keys.get(context);
-      if (key) { key.settings=event.payload?.settings||{}; key.lastImage=null; key.pending=null;refresh();reportStatus(context,key); }
+      if (key) { key.settings=normalizeSettings(event.payload?.settings||{}); key.lastImage=null; key.pending=null;refresh();reportStatus(context,key); }
       break;
     }
     case 'keyDown': void onPress(context); break;

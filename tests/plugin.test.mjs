@@ -119,6 +119,16 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    event('keyDown','foot-auto',{function:'context_switch',testPage:0});
    emitter.write(grpcFrame(actorFrame(3,1)));await new Promise(r=>setTimeout(r,1300));
    assert.equal(messages.filter(x=>x.event==='switchToProfile').length,2,'pause suppresses automatic routing');
+   event('willAppear','health',{function:'metric_health'});
+   event('willAppear','atmo',{function:'breathable'});
+   const floatField=(id,value)=>{const buf=Buffer.alloc(4);buf.writeFloatLE(value);return Buffer.concat([encodeVarint(id*8+5),buf]);};
+   const actorVitals= m(1,m(1,Buffer.concat([floatField(1,75),floatField(2,100)])));
+   emitter.write(grpcFrame(m(6,Buffer.concat([m(2,v(1,1)),actorVitals,m(3,v(3,1))]))));
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='health'&&decodeURIComponent(x.payload.image).includes('75%')));
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='atmo'&&decodeURIComponent(x.payload.image).includes('SAFE TO BREATHE')));
+   event('keyDown','health',{function:'metric_health'});event('keyDown','atmo',{function:'breathable'});
+   emitter.write(grpcFrame(m(6,Buffer.concat([m(2,v(1,1)),actorVitals,m(3,Buffer.alloc(0))]))));
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='atmo'&&decodeURIComponent(x.payload.image).includes('DO NOT BREATHE')));
    assert.ok(calls.every(x=>x.endsWith('/TelemetryStream')),'NO 5.0 TriggerGameAction calls on LIVE');
    assert.equal(output.includes('uncaughtException'),false);
  }finally{

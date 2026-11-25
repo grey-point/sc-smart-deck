@@ -1,5 +1,5 @@
 import http2 from 'node:http2';
-import {StableContext,humanShipName,METRICS,numericReading,annunciatorReading,WEAPON_FIELDS,weaponState} from './features.js';
+import {StableContext,humanShipName,METRICS,numericReading,annunciatorReading,WEAPON_FIELDS,weaponState,atmosphereState} from './features.js';
 import {SchemaCache} from './schema-cache.js';
 import { GrpcDecoder, grpcFrame, nested, numberAt, fields } from './proto.js';
 import { readState, FUNCTION_META, actorContext, shipIdentity, recommendedContext } from './state.js';
@@ -51,6 +51,7 @@ export class GameTelemetry {
   metric(id){const m=METRICS[id];if(!m)return null;if(m.section!=='actor'&&!['pilot','gunner','crew','seated'].includes(this.rawContext()))return null;return numericReading(id,this.section(m.section));}
   warning(id){return this.ship()?annunciatorReading(id,this.section('vehicle')):null;}
   state(id) {
+    if(id==='breathable')return atmosphereState(this.section('actor'));
     if(id==='context')return this.context()==='unknown'?'unknown':'on';
     if(id==='ship_identity')return this.ship()?'on':'unknown';
     if(Object.hasOwn(WEAPON_FIELDS,id))return ['pilot','gunner'].includes(this.rawContext())?weaponState(id,this.section('weapons')):'unknown';
@@ -108,7 +109,7 @@ export class GameTelemetry {
       coupledActiveRaw: numeric(coupled, 2),
       decoupledState: this.state('decoupled'),
       actorLocomotionRaw: numeric(actorState, 1),
-      states: Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),
+      states: {...Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),breathable:this.state('breathable')},
       wireLayout: { vehicle: layout(vehicle), flight: layout(nested(vehicle,8)), flightState: layout(flightState), flightSettings: layout(settings), coupled: layout(coupled), masterMode: layout(master), doors: layout(doors), power: layout(power) },
       recentChanges: this.history.slice(),
       rawContext:this.rawContext(), context: this.context(), recommendedContext: recommendedContext(this.context()), ship: this.ship(),
@@ -125,7 +126,7 @@ export class GameTelemetry {
     const coupled = nested(vehicle, 8, 2, 1);
     const master = nested(vehicle, 12);
     const raw = (b,f) => numberAt(b,f) ?? null;
-    const sample = { rawContext:this.rawContext(), context:this.context(), ship:this.ship()?.key??null, states:Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])), masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
+    const sample = { rawContext:this.rawContext(), context:this.context(), ship:this.ship()?.key??null, states:{...Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])),breathable:this.state('breathable')}, masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
       transformRaw: raw(flight,4), transformState: this.state('transform'),
       coupledPresent: !!coupled, coupledEnabled: raw(coupled,1), coupledActive: raw(coupled,2), decoupledState: this.state('decoupled') };
     const signature = JSON.stringify(sample);
