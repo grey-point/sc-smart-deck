@@ -1,5 +1,5 @@
 import http2 from 'node:http2';
-import {StableContext,humanShipName,METRICS,numericReading,annunciatorReading,WEAPON_FIELDS,weaponState} from './features.js';
+import {StableContext,humanShipName,METRICS,numericReading,annunciatorReading,WEAPON_FIELDS,weaponState,atmosphereState} from './features.js';
 import {SchemaCache} from './schema-cache.js';
 import { GrpcDecoder, grpcFrame, nested, numberAt, fields } from './proto.js';
 import { readState, FUNCTION_META, actorContext, shipIdentity, recommendedContext } from './state.js';
@@ -51,6 +51,7 @@ export class GameTelemetry {
   metric(id){const m=METRICS[id];if(!m)return null;if(m.section!=='actor'&&!['pilot','gunner','crew','seated'].includes(this.rawContext()))return null;return numericReading(id,this.section(m.section));}
   warning(id){return this.ship()?annunciatorReading(id,this.section('vehicle')):null;}
   state(id) {
+    if(id==='breathable')return atmosphereState(this.section('actor'));
     if(id==='context')return this.context()==='unknown'?'unknown':'on';
     if(id==='ship_identity')return this.ship()?'on':'unknown';
     if(Object.hasOwn(WEAPON_FIELDS,id))return ['pilot','gunner'].includes(this.rawContext())?weaponState(id,this.section('weapons')):'unknown';

@@ -1,151 +1,25 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SC Smart Deck · LIVE</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SC Smart Deck</title>
 <style>
-:root {color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;padding:12px;background:#242424;color:#eee;font-size:12.5px}label{display:block;margin:13px 0 5px;font-weight:650}select,input[type=text],button{background:#383838;color:white;border:1px solid #666;border-radius:4px;padding:7px}select,input[type=text]{width:100%;box-sizing:border-box}p,small{color:#c3c3c3;line-height:1.5}.pair{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:9px;margin:6px 0 11px}.pair img{width:56px;height:56px;border-radius:7px;border:1px solid #555;background:#000;object-fit:contain}.pair button{font-size:11px;margin-top:5px}input[type=file]{width:100%;font-size:11px}.status{margin-top:15px;border-top:1px solid #454545;padding-top:11px}.warning{border-left:3px solid #d8a65a;padding-left:9px}.err{color:#ff9898}.status strong{color:#d9b571}.muted{opacity:.75}.hidden{display:none} .diag{width:100%;box-sizing:border-box;background:#171717;border:1px solid #666;border-radius:3px;color:#ddd;font:11px/1.4 monospace;padding:8px;resize:vertical}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;font-size:12px;color:#eee;background:#242424;--surface:#303030;--line:#505050;--muted:#bdbdbd;--accent:#8ac1d8}*{box-sizing:border-box}body{margin:0;padding:12px}button,input,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:7px 9px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}input[type=text],input[type=search],select{width:100%;min-width:0}label{display:block;font-weight:600;margin:12px 0 5px}small,.hint{color:var(--muted);line-height:1.45}p{margin:7px 0;line-height:1.45}.hidden,[hidden]{display:none!important}.header{display:flex;align-items:center;gap:9px;margin-bottom:12px}.brand{font-size:14px;font-weight:700;flex:1}.status{font-size:11px;color:var(--muted)}.status[data-live=true]{color:#9bd1a7}.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:13px;gap:4px}.tabs button{flex:1;border:0;border-radius:4px 4px 0 0;background:none;color:var(--muted);padding:9px 3px}.tabs button[aria-selected=true]{color:#fff;border-bottom:2px solid var(--accent);background:#303030}.summary{display:flex;gap:12px;align-items:center;margin:12px 0;background:#1e1e1e;border:1px solid #424242;border-radius:7px;padding:10px}.summary img{width:64px;height:64px;object-fit:contain;background:#000;border-radius:9px}.summary div{min-width:0}.summary strong{display:block;overflow-wrap:anywhere;font-size:14px}.summary p{font-size:12px;color:var(--muted);margin:4px 0}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.row input{flex:1}.section{border-top:1px solid #484848;padding-top:10px;margin-top:13px}.section h3{font-size:12px;margin:0 0 5px}.art{display:grid;grid-template-columns:56px 1fr;gap:9px;margin:9px 0;align-items:center}.art img{width:56px;height:56px;border-radius:8px;background:#000;object-fit:contain;border:1px solid #555}.art strong{display:block;margin-bottom:5px}.art button{font-size:11px;padding:5px 8px}.art input{display:none}.diag{width:100%;min-height:120px;background:#171717;border:1px solid #555;color:#ddd;font:11px/1.4 monospace;resize:vertical;padding:7px}.error{color:#ffb1a9;overflow-wrap:anywhere}.notice{color:#9bd1a7}.warning{color:#e4bf83}details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#ddd}.explorer{max-height:320px;overflow:auto;font:11px/1.5 monospace;overflow-wrap:anywhere}.entry{border-bottom:1px solid #444;padding:5px 0}.entry span{color:var(--muted)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wide{width:100%}.subtle{font-size:11px;color:var(--muted)}@media(max-width:270px){.two{grid-template-columns:1fr}.summary img{width:50px;height:50px}}
 </style></head><body>
-<p class="warning"><b>LIVE only.</b> State comes from the game's read-only telemetry. Buttons send your configured Windows hotkeys only when Star Citizen is the focused window. No 5.0 PTU commands.</p>
-<label for="function">Ship system</label><select id="function"></select>
-<label for="pressMode">When pressed</label><select id="pressMode"><option value="hotkey">Send configured hotkey</option><option value="display">Display only (no input)</option></select>
-<label for="hotkey">Windows hotkey</label><input type="text" id="hotkey" spellcheck="false" placeholder="e.g. Alt+[ or N" autocomplete="off"><small id="hotkeyHelp">Defaults reflect your exported Star Citizen profile. Leave blank for display only.</small>
-<p>Supported names: letters, numbers, F1–F24, punctuation (<code>' ; . / [ ] - =</code>), arrows, Enter, Tab, Space, Home, End, PageUp, PageDown, and Ctrl/Alt/Shift modifiers separated by +.</p>
-<div class="status"><b>Detected context:</b> <span id="contextLabel">UNKNOWN</span><br><b>Ship:</b> <span id="shipLabel">UNKNOWN</span><br><small id="contextHint"></small></div>
-<div id="numericOptions" class="hidden"><label for="metric">Telemetry reading</label><select id="metric"></select><label for="warnBelow">Warn below (optional)</label><input id="warnBelow" type="text" placeholder="e.g. 25"><label for="warnAbove">Warn above (optional)</label><input id="warnAbove" type="text" placeholder="Optional"></div>
-<div id="warningOptions" class="hidden"><label for="warning">Ship annunciator</label><select id="warning"></select></div>
-<p id="autoHelp" class="hidden">Press this key to open and arm the isolated context test layout on this device. Press AUTO CONTEXT on the test layout to pause. Use the normal profile selector to leave the test.</p>
-<div id="images">
-<label for="artScope">Artwork scope</label><select id="artScope"><option value="global">All ships (default)</option><option value="ship" disabled>Current ship only</option></select><small id="scopeHelp">Ship-specific images override the defaults only for that ship class.</small>
-<label id="onLabel" for="imageOn">Image while ON</label><div class="pair"><img id="onPreview" alt="On icon"><div><input id="imageOn" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageOn">Restore bundled</button></div></div>
-<label id="offLabel" for="imageOff">Image while OFF</label><div class="pair"><img id="offPreview" alt="Off icon"><div><input id="imageOff" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageOff">Restore bundled</button></div></div>
-<div id="tertiaryRow" class="hidden"><label for="imageTertiary">Image for unused third state</label><div class="pair"><img id="tertiaryPreview" alt="Third-state icon"><div><input id="imageTertiary" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageTertiary">Restore bundled</button></div></div></div>
-<label for="imageStatic">Static control artwork (unavailable telemetry)</label><div class="pair"><img id="staticPreview" alt="Static icon"><div><input id="imageStatic" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageStatic">Restore bundled</button></div></div>
-<label for="imageUnknown">Image when UNKNOWN / unavailable</label><div class="pair"><img id="unknownPreview" alt="Unknown icon"><div><input id="imageUnknown" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="imageUnknown">Restore bundled</button></div></div>
+<header class="header"><span class="brand">SC Smart Deck</span><span id="connection" class="status">Connecting…</span></header>
+<nav class="tabs" role="tablist" aria-label="Button settings"><button type="button" role="tab" aria-selected="true" data-tab="control">Control</button><button type="button" role="tab" aria-selected="false" data-tab="artwork">Artwork</button><button type="button" role="tab" aria-selected="false" data-tab="diagnostics">Diagnostics</button></nav>
+<div id="control" role="tabpanel">
+<label for="search">Find a function</label><input id="search" type="search" placeholder="Health, atmosphere, gear…" autocomplete="off">
+<label for="function">Function</label><select id="function"></select><small id="results"></small>
+<div class="summary"><img id="preview" src="../imgs/unknown.png" alt="Current button"><div><strong id="selectedName">Landing gear</strong><p id="reading">Waiting for telemetry</p><p id="gameContext">No game context</p></div></div>
+<div id="inputSettings"><label for="pressMode">Button behavior</label><select id="pressMode"><option value="hotkey">Send keyboard shortcut</option><option value="display">Display only</option></select><div id="hotkeyRow"><label for="hotkey">Keyboard shortcut</label><div class="row"><input id="hotkey" type="text" spellcheck="false" placeholder="e.g. Alt+[ or N" autocomplete="off"><button type="button" id="resetHotkey">Default</button></div><small id="hotkeyHelp"></small></div></div>
+<p id="displayHelp" class="hint" hidden>Display only. This function does not send game input.</p>
+<div id="thresholds" class="section" hidden><h3>Warning thresholds <span id="units" class="subtle"></span></h3><div class="two"><div><label for="warnBelow">Warn below</label><input type="text" id="warnBelow" inputmode="decimal" placeholder="Off"></div><div><label for="warnAbove">Warn above</label><input type="text" id="warnAbove" inputmode="decimal" placeholder="Off"></div></div><small>Leave blank to disable. Thresholds use the displayed units.</small></div>
+<div id="autoHelp" class="section" hidden><h3>Automatic layout switching</h3><p id="autoStatus"></p><small>Press the key to arm the separate test profile. Press AUTO CONTEXT on that profile to pause. Return to your usual profile using Stream Deck's profile selector.</small></div>
+<p id="controlHint" class="hint"></p>
 </div>
-<div class="status">Current telemetry: <strong id="state">WAITING</strong><p class="muted" id="source"></p></div>
-<details class="status"><summary>LIVE telemetry diagnostics</summary>
-<p class="muted">Raw values and all control states update while this inspector is open. A null scalar is omitted on the wire; the parent-message presence distinguishes missing messages from proto3 default values. Recent changes retain up to 32 observations. Compact copy contains state deltas; full report includes raw fields and explorer. Copy diagnostics after testing.</p>
-<textarea id="diagnostics" class="diag" rows="13" readonly spellcheck="false">Waiting for LIVE telemetry...</textarea>
-<button type="button" id="copyDiagnostics">Copy diagnostics (compact)</button> <button type="button" id="copyFull">Copy full report</button>
-</details>
-<details class="status"><summary>Telemetry explorer / installed LIVE schema</summary><p id="schemaStatus" class="muted">Waiting for telemetry...</p><label for="exePath">Optional installed LIVE executable path</label><input id="exePath" type="text" placeholder="C:\\...\\LIVE\\Bin64\\StarCitizen.exe"><button id="inspectSchema" type="button">Inspect LIVE protocol (read only)</button><p class="muted">Reads the executable on disk only; never accesses game process memory. Reference schema is used until verified. Filter field names or values below.</p><input type="text" id="fieldSearch" placeholder="Filter telemetry fields"><div id="explorer" style="max-height:360px;overflow:auto;font:11px/1.45 monospace"></div></details>
-<p class="warning">No optimistic indicators. Unsupported commands use static NO DATA artwork. No state is simulated. Do not assign icons using Stream Deck's normal icon picker: use the image fields above.</p>
-<p id="err" class="err"></p>
-<script>
-(() => {
- const action='com.jbj.sc-smart-deck.ship-toggle';
- const catalog={"gear":{"label":"Landing gear","group":"Flight","hotkey":"N","on":"DOWN","off":"UP"},"lights":{"label":"Exterior lights","group":"Flight","hotkey":"L","on":"ON","off":"OFF"},"vtol":{"label":"VTOL configuration","group":"Flight","hotkey":"K","on":"DEPLOYED","off":"RETRACTED"},"transform":{"label":"Ship transformation / wings","group":"Flight","hotkey":"'","on":"DEPLOYED","off":"RETRACTED"},"master_nav":{"label":"Master mode (NAV / SCM)","group":"Flight","hotkey":"B","on":"NAV","off":"SCM"},"decoupled":{"label":"Decoupled flight","group":"IFCS","hotkey":"C","on":"DECOUPLED","off":"COUPLED"},"gsafe":{"label":"G-Safe","group":"IFCS","hotkey":"/","on":"ON","off":"OFF"},"esp":{"label":"ESP","group":"IFCS","hotkey":".","on":"ON","off":"OFF"},"cruise":{"label":"Cruise control","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"proximity":{"label":"Proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"advanced_hud":{"label":"Advanced HUD","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"night_vision":{"label":"Flight light amplification","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"doors_closed":{"label":"All doors","group":"Ship","hotkey":";","on":"CLOSED","off":"OPEN"},"doors_locked":{"label":"Door locks","group":"Ship","hotkey":"Alt+[","on":"LOCKED","off":"UNLOCKED"},"port_locks":{"label":"Port locks (keyboard only)","group":"Ship","hotkey":"Alt+'","on":"LOCKED","off":"UNLOCKED","readOnlyTelemetry":true},"power_main":{"label":"Ship main power","group":"Power","hotkey":"U","on":"ON","off":"OFF"},"power_engines":{"label":"Engine power","group":"Power","hotkey":"I","on":"ON","off":"OFF"},"power_shields":{"label":"Shield power","group":"Power","hotkey":"O","on":"ON","off":"OFF"},"power_weapons":{"label":"Weapon power","group":"Power","hotkey":"P","on":"ON","off":"OFF"},"power_coolers":{"label":"Cooler power (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_life":{"label":"Life support (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_gravity":{"label":"Gravity generators (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_sensors":{"label":"Sensors (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"},"power_emitters":{"label":"Shield emitters (indicator)","group":"Power","hotkey":"","on":"ON","off":"OFF"}};
- Object.assign(catalog,{"speed_limiter":{"label":"Speed limiter","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"gravity_comp":{"label":"Gravity compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"landing_proximity":{"label":"Landing proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"stability":{"label":"Flight stability","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"ifcs_core":{"label":"IFCS core","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"wind_comp":{"label":"Wind compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"command_behaviour":{"label":"IFCS command behaviour","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"spacebrake_boost":{"label":"Space brake enables boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_scm":{"label":"Advanced HUD (SCM setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_nav":{"label":"Advanced HUD (NAV setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_labels":{"label":"Advanced HUD labels","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"course_prediction":{"label":"Course prediction","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"gsafe_boost":{"label":"G-Safe disabled by boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"context":{"label":"Current gameplay context","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},"ship_identity":{"label":"Current ship","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true}});
- Object.assign(catalog,{"context_switch":{"label":"Auto context test profile","group":"Context","hotkey":"","on":"ARMED","off":"PAUSED","displayOnly":true},"metric":{"label":"Numeric telemetry display","group":"Instruments","hotkey":"","on":"LIVE","off":"NO DATA","displayOnly":true},"annunciator":{"label":"Ship warning indicator","group":"Instruments","hotkey":"","on":"LIVE","off":"NO DATA","displayOnly":true},"staggered_fire":{"label":"Staggered fire","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"gimbals_locked":{"label":"Gimbals locked","group":"Weapons","hotkey":"","on":"LOCKED","off":"UNLOCKED"},"precision_lines":{"label":"Precision lines","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"magnified_ui":{"label":"Magnified weapons UI","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"lag_pips":{"label":"Lag pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"single_pips":{"label":"Single pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"fading_pips":{"label":"Fading pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"convergence":{"label":"Fallback convergence distance","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},"turret_light":{"label":"Turret light amplification","group":"Weapons","hotkey":"","on":"ON","off":"OFF"}});
- const metricOptions={"speed":"SPEED (m/s)","hydrogen":"H2 FUEL (%)","quantum":"QT FUEL (%)","boost":"BOOST (%)","altitude":"ALTITUDE (m)","radar_altitude":"RADAR ALT (m)","vertical_speed":"VERT SPEED (m/s)","heading":"HEADING (raw)","health":"HEALTH (%)","oxygen":"OXYGEN (%)","hunger":"NUTRITION (%)","thirst":"HYDRATION (%)","heart":"HEART RATE (BPM)","temp":"BODY TEMP (°C)","decoys":"DECOYS","noise":"NOISE"};
- const warningOptions={"pwr":"POWER","wpn":"WEAPONS","thr":"THRUSTERS","shld":"SHIELDS","cool":"COOLING","qdrv":"QUANTUM","radr":"RADAR","prox":"PROXIMITY","hit":"HIT","misl":"MISSILE"};
- const defaults={"gear":{"on":"gear-down","off":"gear-up"},"lights":{"on":"lights-on","off":"lights-off"},"vtol":{"on":"vtol-on","off":"vtol-off"},"transform":{"on":"transform-on","off":"transform-off"},"master_nav":{"on":"master_nav-on","off":"master_nav-off"},"decoupled":{"on":"decoupled-off","off":"decoupled-on"},"gsafe":{"on":"gsafe-on","off":"gsafe-off"},"esp":{"on":"esp-on","off":"esp-off"},"cruise":{"on":"cruise-on","off":"cruise-off"},"doors_closed":{"on":"doors-closed","off":"doors-open","unknown":"doors_closed-unknown"},"doors_locked":{"on":"locks-locked","off":"locks-unlocked","unknown":"doors_locked-unknown"},"port_locks":{"on":"locks-locked","off":"locks-unlocked","unknown":"port_locks-unknown"},"power_main":{"on":"power_main-on","off":"power_main-off"},"power_engines":{"on":"power-engines-on","off":"power-engines-off"},"power_shields":{"on":"power-shields-on","off":"power-shields-off"},"power_weapons":{"on":"power-weapons-on","off":"power-weapons-off"}};
- const imgBase='../imgs/';
- let socket, context, settings={}, currentShip=null, scope='global', explorer=[], defaultArtwork={}, fullReport={};
- const $=id=>document.getElementById(id);
- for(const [id,options] of [['metric',metricOptions],['warning',warningOptions]])for(const [value,label] of Object.entries(options)){const op=document.createElement('option');op.value=value;op.textContent=label;$(id).appendChild(op);}
- for(const id of ['metric','warning','warnBelow','warnAbove'])$(id).addEventListener('change',()=>{settings[id]=$(id).value;save();});
- const error=message=>$('err').textContent=message||'';
- const requestStatus=()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));};
- const groups={};
- for(const [id,meta] of Object.entries(catalog)) {
-   if(!groups[meta.group]) groups[meta.group]=document.createElement('optgroup');
-   groups[meta.group].label=meta.group;
-   const op=document.createElement('option');op.value=id;op.textContent=meta.label;
-   groups[meta.group].appendChild(op);
- }
- for(const node of Object.values(groups))$('function').appendChild(node);
- function save() { if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'setSettings',action,context,payload:settings})); }
- function scoped(){return scope==='ship'&&currentShip?.key ? (Object.hasOwn(settings.shipArtwork||{},currentShip.key)?settings.shipArtwork[currentShip.key]:{}) : settings;}
- function setArt(field,value){if(scope==='ship'&&currentShip?.key){const map={...(settings.shipArtwork||{})};const entry={...scoped()};if(value===undefined)delete entry[field];else entry[field]=value;Object.defineProperty(map,currentShip.key,{value:entry,enumerable:true,writable:true,configurable:true});settings.shipArtwork=map;}else if(value===undefined)delete settings[field];else settings[field]=value;}
- function renderExplorer(){const filter=$('fieldSearch').value.toLowerCase();const rows=explorer.filter(x=>(x.path+' '+x.value+' '+x.presence).toLowerCase().includes(filter)).slice(0,400);$('explorer').replaceChildren(...rows.map(x=>{const node=document.createElement('div');node.style.borderBottom='1px solid #444';node.style.padding='4px 0';node.textContent=x.path+' = '+String(x.value)+' ['+x.presence+']';return node;}));}
- $('artScope').addEventListener('change',e=>{scope=e.target.value;refresh();});
- $('fieldSearch').addEventListener('input',renderExplorer);
- $('inspectSchema').addEventListener('click',()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'inspectLiveSchema',path:$('exePath').value.trim().replace(/^"|"$/g,'')}}));});
- function fallback(fn,state) { return defaultArtwork.function===fn&&defaultArtwork[state] ? defaultArtwork[state] : imgBase+((defaults[fn]?.[state])||'unknown')+'.png'; }
- function refresh() {
-   const fn=catalog[settings.function] ? settings.function : 'gear';
-   const meta=catalog[fn];
-   $('function').value=fn;
-   $('numericOptions').classList.toggle('hidden',fn!=='metric');$('warningOptions').classList.toggle('hidden',fn!=='annunciator');$('autoHelp').classList.toggle('hidden',fn!=='context_switch');
-   $('metric').value=settings.metric||'hydrogen';$('warning').value=settings.warning||'misl';$('warnBelow').value=settings.warnBelow??'';$('warnAbove').value=settings.warnAbove??'';
-   $('pressMode').value=settings.pressMode==='display'?'display':'hotkey';
-   $('hotkey').value=typeof settings.hotkey==='string'?settings.hotkey:meta.hotkey;
-   $('hotkeyHelp').textContent=meta.hotkey?`Original-profile default: ${meta.hotkey}. You may override it per key.`:'No original-profile assignment: enter a shortcut to enable button presses.';
-   $('onLabel').textContent=`Image when ${meta.on} (state)`;
-   $('offLabel').textContent=`Image when ${meta.off} (state)`;
-   const art=scoped();
-   $('onPreview').src=art.imageOn||settings.imageOn||fallback(fn,'on');
-   $('offPreview').src=art.imageOff||settings.imageOff||fallback(fn,'off');
-   $('unknownPreview').src=art.imageUnknown||settings.imageUnknown||fallback(fn,'unknown');
-   $('staticPreview').src=art.imageStatic||settings.imageStatic||fallback(fn,'unavailable');
-   $('pressMode').disabled=!!meta.displayOnly;$('hotkey').disabled=!!meta.displayOnly;
-   if(meta.displayOnly)$('pressMode').value='display';
-   $('tertiaryRow').classList.toggle('hidden',!meta.tertiary);
-   if(meta.tertiary)$('tertiaryPreview').src=settings.imageTertiary||fallback(fn,'tertiary');
- }
- $('function').addEventListener('change',e=>{
-   settings={...settings,function:e.target.value};
-   delete settings.hotkey;delete settings.shipArtwork;delete settings.testPage;scope='global';$('artScope').value='global';
-   for(const k of ['imageOn','imageOff','imageTertiary','imageUnknown','imageStatic'])delete settings[k];
-   refresh();save();
- });
- $('pressMode').addEventListener('change',e=>{settings.pressMode=e.target.value;save();});
- $('hotkey').addEventListener('change',e=>{settings.hotkey=e.target.value.trim();refresh();save();});
- async function readIcon(file){
-   if(!file || !/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('Select a PNG, JPEG, or WebP image.');
-   if(file.size>2*1024*1024)throw Error('Image exceeds 2MB.');
-   const img=await createImageBitmap(file);
-   try{
-     const can=document.createElement('canvas');can.width=288;can.height=288;
-     const ctx=can.getContext('2d');const scale=Math.min(288/img.width,288/img.height);
-     const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(288-w)/2,(288-h)/2,w,h);
-     const data=can.toDataURL('image/png');
-     if(data.length>450000)throw Error('Resized icon is too large.');return data;
-   }finally{img.close();}
- }
- for(const field of ['imageOn','imageOff','imageTertiary','imageUnknown','imageStatic']){
-   $(field).addEventListener('change',async e=>{
-     try{error('');const file=e.target.files?.[0];if(file){const targetScope=scope,targetShip=currentShip?.key,targetFn=settings.function||'gear';const data=await readIcon(file);if(targetScope!==scope||targetShip!==currentShip?.key||targetFn!==(settings.function||'gear'))throw Error('Ship, scope or function changed; select the image again.');setArt(field,data);refresh();save();}}
-     catch(e){error(e.message);}finally{e.target.value='';}
-   });
- }
- async function copyReport(content){
-   try { await navigator.clipboard.writeText(content); }
-   catch { const old=$('diagnostics').value;$('diagnostics').value=content;$('diagnostics').focus();$('diagnostics').select();document.execCommand('copy');$('diagnostics').value=old; }
- }
- $('copyDiagnostics').addEventListener('click',()=>copyReport($('diagnostics').value));
- $('copyFull').addEventListener('click',()=>copyReport(JSON.stringify(fullReport,null,2)));
- setInterval(requestStatus,1500);
- for(const btn of document.querySelectorAll('[data-clear]'))btn.addEventListener('click',()=>{setArt(btn.dataset.clear,undefined);refresh();save();});
- window.connectElgatoStreamDeckSocket=(port,uuid,event,info,actionInfo)=>{
-   context=uuid;try{const v=JSON.parse(actionInfo||'{}');settings=v.payload?.settings||v.settings||{};}catch{settings={};}
-   refresh();socket=new WebSocket(`ws://127.0.0.1:${port}`);
-   socket.addEventListener('open',()=>{
-     socket.send(JSON.stringify({event,uuid}));
-     socket.send(JSON.stringify({event:'getSettings',action,context}));
-     requestStatus();
-   });
-   socket.addEventListener('message',evt=>{try{
-     const msg=JSON.parse(evt.data);
-     if(msg.event==='didReceiveSettings'){settings=msg.payload?.settings||{};refresh();}
-     if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='status'){
-       $('state').textContent=String(msg.payload.state).toUpperCase();
-       $('source').textContent=msg.payload.source||'';
-       const diag=msg.payload.diagnostics||{};
-       fullReport=diag;const {explorer:rows,wireLayout,...compact}=diag;
-       let previous={};compact.recentChanges=(diag.recentChanges||[]).map(({states,...rest})=>{const delta=Object.fromEntries(Object.entries(states||{}).filter(([k,v])=>previous[k]!==v));previous=states||{};return {...rest,states:delta};});
-       $('diagnostics').value=JSON.stringify(compact,null,2);
-       const prior=currentShip?.key;currentShip=diag.ship||null;const art=msg.payload.defaultArtwork||{};const nextArt={...art,function:diag.selectedFunction};const artChanged=JSON.stringify(nextArt)!==JSON.stringify(defaultArtwork);defaultArtwork=nextArt;
-       $('contextLabel').textContent=diag.context||'unknown';$('shipLabel').textContent=currentShip?.name||currentShip?.className||'unknown';
-       $('contextHint').textContent=diag.recommendedContext?'Suggested layout: '+diag.recommendedContext+' (not auto-switched)':'';
-       $('artScope').options[1].disabled=!currentShip?.key;
-       $('artScope').options[1].textContent=currentShip?.key?'Current ship: '+currentShip.key:'Current ship only';
-       if(!currentShip&&scope==='ship'){scope='global';$('artScope').value='global';}if(prior!==currentShip?.key||artChanged)refresh();
-       $('schemaStatus').textContent=(diag.schema?.source||'')+' | '+(diag.schema?.status||'');
-       $('inspectSchema').disabled=!!diag.schema?.busy;explorer=diag.explorer||[];renderExplorer();
-     }
-   }catch(e){error(e.message);}});
-   socket.addEventListener('close',()=>error('Stream Deck disconnected.'));
- };
-})();
-</script></body></html>
+<div id="artwork" role="tabpanel" hidden><p id="artIntro" class="hint"></p><div id="artSettings"><label for="artScope">Apply artwork to</label><select id="artScope"><option value="global">All ships (default)</option><option value="ship" disabled>Current ship only</option></select><small id="scopeHelp"></small><div id="artRows"></div></div><p id="generatedHelp" class="hint" hidden>Artwork is generated from live readings. Custom state images are not used by this function.</p></div>
+<div id="diagnostics" role="tabpanel" hidden><div class="section" style="margin-top:0;border-top:0;padding-top:0"><h3>Connection and current state</h3><p id="diagStatus" class="hint">Waiting…</p><div class="row"><button type="button" id="copyDiagnostics">Copy diagnostics</button><button type="button" id="copyFull">Copy full report</button></div><small id="copyStatus" role="status"></small></div>
+<details><summary>Recent state changes</summary><textarea id="diagText" class="diag" readonly spellcheck="false" rows="8"></textarea></details>
+<details><summary>Installed LIVE protocol</summary><p id="schemaStatus" class="hint"></p><label for="exePath">LIVE executable</label><input id="exePath" type="text" placeholder="C:\\...\\LIVE\\Bin64\\StarCitizen.exe"><button type="button" id="inspectSchema" class="wide" style="margin-top:6px">Inspect protocol (read only)</button><small>Cached until the game executable changes. Reads the on-disk file, not process memory.</small></details>
+<details id="explorerDetails"><summary>Telemetry explorer</summary><input id="fieldSearch" type="search" placeholder="Filter field names or values" style="margin-top:8px"><div id="explorer" class="explorer"></div></details>
+<details><summary>About LIVE compatibility</summary><p class="hint">State is read from Star Citizen's local telemetry; configured shortcuts are sent only while the game is foreground. Missing state is never simulated. Some controls remain keyboard-only. No PTU commands.</p></details></div>
+<p id="err" class="error" role="alert"></p>
+<script src="catalog.js"></script><script src="inspector.js"></script></body></html>
