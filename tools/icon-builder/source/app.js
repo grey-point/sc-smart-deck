@@ -1,8 +1,10 @@
+
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = Object.freeze({white:'#FFFFFF',blue:'#009EE2',green:'#00FE00',red:'#FE0000',orange:'#FE7E00',yellow:'#FEFE00',purple:'#FE00FE'});
-const DEFAULT = {version:2,role:'current',artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',font:'uav',size:34,autoFit:true,uppercase:true,spacing:0,textY:220,lineSpacing:1.12,glyphScale:100,symbolCut:176,glyphX:0,glyphY:0};
+const PALETTE_DIRS=new Set(['white','blue','green','red','orange','yellow','purple']);
+const DEFAULT = {version:3,backgroundTreatment:'black',borderLayout:'standalone',pairArt:'',pairLabel:'',pairGap:12,role:'current',artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',font:'uav',size:34,autoFit:false,uppercase:true,spacing:0,textY:220,lineSpacing:1.12,glyphScale:100,symbolCut:176,glyphX:0,glyphY:0};
 const PRESETS = {
  power:{artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',role:'current'},
  wings:{artwork:'wings',borderStyle:'thin',borderColor:'#FFFFFF',interiorColor:'#FFFFFF',composition:'original',label:'WING TOGL',role:'action'},
@@ -19,7 +21,7 @@ const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-
 const uid = () => Math.random().toString(36).slice(2,11);
 const deepCopy = v => JSON.parse(JSON.stringify(v));
 const defaults=()=>deepCopy(DEFAULT);
-let m = {...defaults(),...safeJSON(storage.getItem('sc-studio-current-v1'),{})};
+let m = cleanModel({...defaults(),...safeJSON(storage.getItem('sc-studio-current-v1'),{})});
 let saved = safeJSON(storage.getItem('sc-studio-recipes-v1'),[]);
 let favorites = new Set(safeJSON(storage.getItem('sc-studio-favorites-v1'),[]));
 let sets = safeJSON(storage.getItem('sc-studio-states-v1'),null)||{
@@ -27,7 +29,7 @@ let sets = safeJSON(storage.getItem('sc-studio-states-v1'),null)||{
  off:{border:'#FFFFFF',interior:'#FFFFFF',label:''},
  unknown:{border:'#FFFFFF',interior:'#FEFE00',label:''}
 };
-let history=[],future=[],activeTab='design',zip=null,fontFaceName=null,loadedZip=false,selectedAssetInfo=null,libPage=0,libResults=[],libraryReq=0;
+let history=[],future=[],activeTab='design',zip=null,fontFaceName=null,fontStatusText='Exact font is not loaded',loadedZip=false,selectedAssetInfo=null,libPage=0,libResults=[],libraryReq=0;
 const PAGE=36;
 const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 const thumbctx=$('thumb').getContext('2d');
@@ -51,8 +53,8 @@ function displayColorButtons(type){let el=$(type+'Colors');el.replaceChildren();
  }}
 for(const type of ['border','interior'])displayColorButtons(type);
 function updateControls(){
- $('role').value=m.role;$('composition').value=m.composition;$('label').value=m.label;$('fontSelect').value=m.font;
- $('autoFit').checked=m.autoFit;$('uppercase').checked=m.uppercase;
+ $('role').value=m.role;$('composition').value=m.composition;$('label').value=m.label;$('fontSelect').value='uav';
+ $('autoFit').checked=false;$('uppercase').checked=m.uppercase; $('backgroundTreatment').value=m.backgroundTreatment; $('borderLayout').value=m.borderLayout; $('fontSizeNumber').value=m.size; $('pairGap').value=m.pairGap; $('pairGapValue').textContent=m.pairGap+' px'; $('pairLabel').value=m.pairLabel||''; updateFontStatus();
  $('selectedArtwork').value=artTitle(m.artwork);$('preset').value='custom';
  for(const b of $('borderStyle').querySelectorAll('button'))b.classList.toggle('selected',b.dataset.value===m.borderStyle);
  for(const type of ['border','interior']){
@@ -66,7 +68,7 @@ function updateControls(){
  $('editablePanel').classList.toggle('hidden',!edit);$('glyphPanel').classList.toggle('hidden',!glyph);
  $('compositionHint').textContent={original:'Original source symbol and lettering, with source typography preserved.',editable:'Symbol comes from the selected original.  Text is editable and uses the loaded local font if available.',symbol:'Only the original symbol, with its text removed by the cutoff control.',text:'Custom text only.  No symbol.'}[m.composition];
  $('favoriteArt').textContent=(favorites.has(m.artwork)?'★ Remove favorite':'☆ Favorite artwork');
- $('saveNote').textContent='Autosaved on this browser · private';
+ $('saveNote').textContent='Autosaved on this browser · private'; updateLayoutHint(); updatePairControls();
  render();
 }
 function historyChange(fn){history.push(deepCopy(m));if(history.length>65)history.shift();future=[];fn();try{storage.setItem('sc-studio-current-v1',JSON.stringify(m))}catch{}updateControls();}
@@ -82,16 +84,51 @@ $('borderStyle').onclick=e=>{const t=e.target.closest('button[data-value]');if(t
 for(const type of ['border','interior'])$(type+'Color').oninput=e=>change(type+'Color',e.target.value.toUpperCase());
 $('composition').onchange=e=>change('composition',e.target.value);
 $('label').oninput=e=>change('label',e.target.value);
-$('fontSelect').onchange=e=>change('font',e.target.value);
-$('autoFit').onchange=e=>change('autoFit',e.target.checked);
+$('fontSelect').onchange=()=>change('font','uav'); $('backgroundTreatment').onchange=e=>change('backgroundTreatment',e.target.value); $('borderLayout').onchange=e=>change('borderLayout',e.target.value); $('fontSizeNumber').onchange=e=>change('size',clamp(e.target.value,15,70)); $('pairLabel').oninput=e=>change('pairLabel',e.target.value); $('pairGap').oninput=e=>change('pairGap',Number(e.target.value));
+$('autoFit').onchange=()=>{};
 $('uppercase').onchange=e=>change('uppercase',e.target.checked);
 for(const field of ['size','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY'])$(field).oninput=e=>change(field,Number(e.target.value));
 function switchTab(name){activeTab=name;for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('on',b.dataset.tab===name);for(const p of document.querySelectorAll('.tabpane'))p.classList.toggle('on',p.id==='pane-'+name);if(name==='library')updateLibrary();if(name==='sets')renderStateCards();if(name==='recipes')renderRecipeList()}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>switchTab(b.dataset.tab);
 $('browseLibrary').onclick=()=>switchTab('library');
-$('fontFile').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>3e6)throw Error('Font exceeds 3 MB');await loadFont(f);toast('Your local font loaded; editable lettering updated.')}catch(err){toast('Font load failed: '+err.message)}finally{e.target.value=''}};
-async function loadFont(blob){const name='LocalUAVOSD';let f=new FontFace(name,await blob.arrayBuffer());await f.load();document.fonts.add(f);fontFaceName=name;render();try{await putDB('localFont',blob)}catch{}}
-function fontString(size,model){if(model.font==='uav'&&fontFaceName)return `${size}px '${fontFaceName}'`;if(model.font==='condensed')return `600 ${size}px 'Arial Narrow', 'Liberation Sans Narrow', sans-serif`;if(model.font==='system')return `700 ${size}px system-ui, sans-serif`;return `${size}px Consolas, 'Lucida Console', monospace`}
+$('fontFile').onchange=async e=>{try{
+ const f=e.target.files?.[0];if(!f)return;if(f.size>3e6)throw Error('Font exceeds 3 MB');
+ const buffer=await f.arrayBuffer();const names=readFontNames(buffer);
+ if(!names.some(x=>/uav/i.test(x)&&/osd/i.test(x)&&/sans/i.test(x)&&/mono/i.test(x)))throw Error('This is not UAV OSD Sans Mono.  Download the exact Sans Mono typeface from its designer.');
+ await loadFont(f);toast('Verified original UAV OSD Sans Mono loaded.');
+ }catch(err){toast('Font rejected: '+err.message)}finally{e.target.value=''}};
+function readFontNames(buffer){
+ try{const v=new DataView(buffer),n=v.getUint16(4),decoder=new TextDecoder('utf-16be');let offset=-1;
+  for(let i=0;i<n;i++){const p=12+i*16;if(p+16>v.byteLength)break;
+   const tag=String.fromCharCode(...new Uint8Array(buffer,p,4));if(tag==='name'){offset=v.getUint32(p+8);break}}
+  if(offset<0)return [];const count=v.getUint16(offset+2),base=offset+v.getUint16(offset+4),names=[];
+  for(let i=0;i<count;i++){const p=offset+6+i*12;if(p+12>v.byteLength)break;const platform=v.getUint16(p),id=v.getUint16(p+6),length=v.getUint16(p+8),start=base+v.getUint16(p+10);
+   if(![1,4,6,16,17].includes(id)||start+length>v.byteLength)continue;
+   const bytes=new Uint8Array(buffer,start,length);
+   const name=platform===3?decoder.decode(bytes):new TextDecoder('latin1').decode(bytes);names.push(name);
+  }return names;
+ }catch{return []}
+}
+async function loadFont(blob){
+ const name='SCVerifiedUAVOSDSansMono';const buf=await blob.arrayBuffer();
+ const face=new FontFace(name,buf);await face.load();document.fonts.add(face);
+ fontFaceName=name;fontStatusText='EXACT UAV OSD SANS MONO · VERIFIED USER FONT';updateFontStatus();render();
+ try{await putDB('localFont',blob)}catch{}
+}
+async function useInstalledUAV(){
+ if(fontFaceName)return true;
+ for(const candidate of ['UAV OSD Sans Mono','UAV OSD Sans Mono Regular','UAVOSDSansMono']){
+  try{const face=new FontFace('SCVerifiedUAVOSDSansMono',`local("${candidate}")`);await face.load();document.fonts.add(face);
+   fontFaceName='SCVerifiedUAVOSDSansMono';fontStatusText='EXACT UAV OSD SANS MONO · INSTALLED';updateFontStatus();render();return true
+  }catch{}
+ }updateFontStatus();return false;
+}
+function updateFontStatus(){const el=$('fontStatus');if(!el)return;const okay=Boolean(fontFaceName);
+ el.classList.toggle('error',!okay);el.textContent=okay?fontStatusText:'UAV OSD Sans Mono missing.  Original lettering works.  For typed labels, load the exact font above.  Export is blocked until loaded.';
+}
+function fontString(size){return `${size}px "${fontFaceName||'SCVerifiedUAVOSDSansMono'}"`}
+function requiresUAV(model){return model.composition==='editable'||model.composition==='text'}
+function assertFont(model){if(requiresUAV(model)&&!fontFaceName)throw Error('Exact UAV OSD Sans Mono not available.  Load the official font under Artwork & Composition before exporting editable text.')}
 function getArt(id){if(builtins[id])return {info:builtins[id],full:artImages.get(id+'.full'),symbol:artImages.get(id+'.symbol')};return artInfo.get(id)}
 function tint(img,shade){if(!img?.complete||!img.naturalWidth)return null;const c=document.createElement('canvas');c.width=288;c.height=288;const cc=c.getContext('2d');cc.drawImage(img,0,0,288,288);cc.globalCompositeOperation='source-in';cc.fillStyle=hex(shade);cc.fillRect(0,0,288,288);return c}
 function alphaBBox(img,cut=288){const c=document.createElement('canvas');c.width=288;c.height=288;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,288,288);const d=g.getImageData(0,0,288,288).data;let minX=288,minY=288,maxX=-1,maxY=-1;for(let y=0;y<Math.min(cut,288);y++)for(let x=0;x<288;x++){if(d[(y*288+x)*4+3]>8){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}return maxX<0?null:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1}}
@@ -99,27 +136,55 @@ function drawFit(gc,img,box,opts={}){if(!img || !(img.width||img.naturalWidth))r
 function charWidth(g,t,tracking){return Array.from(t).reduce((s,ch)=>s+g.measureText(ch).width+tracking,0)-tracking}
 function drawTracked(g,t,x,y,tracking){const letters=Array.from(t);let pos=x-charWidth(g,t,tracking)/2;for(const ch of letters){g.fillText(ch,pos,y);pos+=g.measureText(ch).width+tracking}}
 function wrapText(g,raw,maxWidth,tracking){const result=[];for(const part of raw.replace(/\r/g,'').split('\n')){if(!part.trim()){result.push('');continue}let line='';for(const word of part.split(/\s+/)){let cand=line?line+' '+word:word;if(charWidth(g,cand,tracking)<=maxWidth){line=cand;continue}if(line){result.push(line);line=''}if(charWidth(g,word,tracking)>maxWidth){let broken='';for(const ch of word){if(broken&&charWidth(g,broken+ch,tracking)>maxWidth){result.push(broken);broken=''}broken+=ch}line=broken}else line=word}result.push(line)}return result}
-function drawText(g,model,solo=false){const original=String(model.label||'').trim();if(!original)return;const str=model.uppercase?original.toUpperCase():original;const width=model.borderStyle==='thick'?185:model.borderStyle==='thin'?220:249;let size=clamp(model.size,15,70);const tracking=clamp(model.spacing,-1,10);let lines=[];for(let attempts=0;attempts<75;attempts++){
- g.font=fontString(size,model);lines=wrapText(g,str,width,tracking);
- if(!model.autoFit||(lines.length<=3&&size*model.lineSpacing*lines.length<=(solo?205:109)))break;
- size=Math.max(12,size-1);if(size<=12)break;
- }
- if(lines.length>3){$('previewAlert').textContent='Text exceeds three lines.  Reduce wording or font size.';$('previewAlert').style.display='block';lines=lines.slice(0,3)}
- g.font=fontString(size,model);g.fillStyle=hex(model.interiorColor);g.textBaseline='middle';g.textAlign='left';
+function drawText(g,model,solo=false,warnings=[]){
+ const original=String(model.label||'');if(!original)return;
+ const str=model.uppercase?original.toUpperCase():original;
+ if(!fontFaceName){warnings.push('Exact UAV OSD Sans Mono is required for editable lettering.  Load the original font; no fallback will be rendered.');return}
+ const size=clamp(model.size,15,70),tracking=clamp(model.spacing,-1,10);
+ const lines=str.replace(/\r/g,'').split('\n');
+ const width=model.borderStyle==='thick'?185: model.borderStyle==='fade'?207:model.borderStyle==='thin'?220:248;
  const centerY=solo?144:clamp(model.textY,75,255),dy=size*model.lineSpacing;
- lines.forEach((line,i)=>drawTracked(g,line,144,centerY+(i-(lines.length-1)/2)*dy,tracking));
+ g.font=fontString(size);g.fillStyle=hex(model.interiorColor);g.textBaseline='middle';g.textAlign='left';
+ if(lines.length>3)warnings.push(`Text uses ${lines.length} lines; reference supports up to 3.  Nothing was resized.`);
+ lines.forEach((line,i)=>{
+  const cy=centerY+(i-(lines.length-1)/2)*dy;
+  const measured=charWidth(g,line,tracking);
+  if(measured>width+0.25)warnings.push(`Line ${i+1} exceeds available width by ${Math.ceil(measured-width)}px.  Font remains ${size}px.`);
+  if(cy-size*.53<5||cy+size*.53>283)warnings.push(`Line ${i+1} is clipped vertically.  Font remains ${size}px.`);
+  drawTracked(g,line,144,cy,tracking);
+ });
 }
-function draw(model,g){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.clearRect(0,0,288,288);g.fillStyle='#000000';g.fillRect(0,0,288,288);
- if(model.borderStyle!=='none'){const layer=tint(artImages.get('border_'+model.borderStyle+'.full'),model.borderColor);if(layer)g.drawImage(layer,0,0)}
+function borderMaskFor(model){
+ if(model.borderStyle==='none')return null;
+ const layout=model.borderLayout||'standalone';
+ if(layout==='standalone')return 'border_'+model.borderStyle;
+ const map={'left-cap':'border_left_cap','right-cap':'border_right_cap','top-cap':'border_top_cap','bottom-cap':'border_bottom_cap','horizontal-middle':'border_horizontal_middle','vertical-middle':'border_vertical_middle'};
+ return map[layout]||null;
+}
+function draw(model,g,warnings=[]){
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.clearRect(0,0,288,288);g.fillStyle='#000000';g.fillRect(0,0,288,288);
+ if(model.backgroundTreatment==='illuminated'){
+  const pan=artImages.get('illum_panel.full');
+  if(pan?.complete&&pan.naturalWidth){const b=tint(pan,'#232323');if(b){
+    g.save();if(model.borderStyle==='thick'&&model.borderLayout==='standalone'){
+      g.beginPath();g.roundRect(42,42,204,204,18);g.clip();
+    }g.drawImage(b,0,0);g.restore();
+  }}
+ }
+ if(model.borderStyle!=='none'){
+  const asset=borderMaskFor(model),frame=asset&&artImages.get(asset+'.full');
+  const layer=tint(frame,model.borderColor);if(layer)g.drawImage(layer,0,0);
+  if(model.borderLayout!=='standalone'&&model.borderStyle!=='thin')warnings.push('Shared-edge geometry uses original thin FOV frames.  No original '+model.borderStyle+' shared frame is documented; showing the source-derived thin cap.');
+  if(['top-cap','bottom-cap','vertical-middle'].includes(model.borderLayout))warnings.push('Vertical frame is rotated from original FOV artwork; derived geometry, not an original vertical source.');
+ }
  const asset=getArt(model.artwork);
- if(!asset&&model.composition!=='text'){return}
- if(model.composition==='text'){drawText(g,model,true);return}
- const source=asset?.full, symbol=asset?.full;
+ if(!asset&&model.composition!=='text'){warnings.push('Source art not loaded.  Import the Star Citizen Icons ZIP.');return}
+ if(model.composition==='text'){drawText(g,model,true,warnings);return}
+ const source=asset?.full,symbol=asset?.symbol||asset?.full;
  if(model.composition==='original'){
-  const colored=tint(source,model.interiorColor);if(colored){
-   if(builtins[model.artwork] && (builtins[model.artwork].style===model.borderStyle || (model.artwork==='power'&&model.borderStyle==='thick'))){g.drawImage(colored,0,0)}
-   else drawFit(g,colored,model.borderStyle==='thick'?{x:45,y:50,w:198,h:186}:model.borderStyle==='thin'?{x:30,y:24,w:228,h:240}:{x:10,y:12,w:268,h:265});
-  }
+  const colored=tint(source,model.interiorColor);
+  // Original lettering must never change nominal size when swapping borders.
+  if(colored)g.drawImage(colored,0,0,288,288);
   return;
  }
  const colored=tint(symbol||source,model.interiorColor);
@@ -128,21 +193,34 @@ function draw(model,g){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='hig
   else box=model.borderStyle==='thick'?{x:77,y:37,w:134,h:140}:{x:65,y:27,w:158,h:153};
   drawFit(g,colored,box,{cut:model.symbolCut,scale:clamp(model.glyphScale,40,175)/100,dx:model.glyphX,dy:model.glyphY});
  }
- if(model.composition==='editable')drawText(g,model,false);
+ if(model.composition==='editable')drawText(g,model,false,warnings);
 }
 function render(){
- $('previewAlert').style.display='none';draw(m,ctx);
- if(!getArt(m.artwork)&&m.composition!=='text'){$('previewAlert').textContent='Artwork is not loaded.  Import your original Star Citizen Icons.zip in the Icon Library tab.';$('previewAlert').style.display='block'}thumbctx.clearRect(0,0,288,288);thumbctx.drawImage(canvas,0,0);
- $('previewName').textContent=artTitle(m.artwork);$('previewSource').textContent=builtins[m.artwork]?'Featured original':'Your source archive';
+ const warnings=[];draw(m,ctx,warnings);
+ thumbctx.clearRect(0,0,288,288);thumbctx.drawImage(canvas,0,0);
+ $('previewAlert').style.display=warnings.length?'block':'none';$('previewAlert').textContent=[...new Set(warnings)].join('  ');
+ $('previewName').textContent=artTitle(m.artwork);$('previewSource').textContent=builtins[m.artwork]?'Featured original':'Source archive';
  const t=m.composition==='original'?artTitle(m.artwork):m.composition==='symbol'?'symbol only':shortLabel(m.label)||'no label';
- $('shorthand').textContent=`${m.borderStyle==='none'?'no border':colorName(m.borderColor)+' '+(m.borderStyle==='thick'?'thick border':'border')} · ${colorName(m.interiorColor)} interior · ${t} · ${m.role} state`;
+ $('shorthand').textContent=`${m.borderStyle==='none'?'no border':colorName(m.borderColor)+' '+m.borderStyle+' border'} · ${m.borderLayout||'standalone'} · ${m.backgroundTreatment} panel · ${colorName(m.interiorColor)} interior · ${t} · ${m.role}`;
  $('favoriteArt').textContent=favorites.has(m.artwork)?'★ Remove favorite':'☆ Favorite artwork';
+ renderPair();
+}
+function updateLayoutHint(){const k=m.borderLayout||'standalone';$('layoutHint').textContent=k==='standalone'?'Complete original frame.  All lines and inner outlines inherit one border color.':
+  ['left-cap','right-cap','horizontal-middle'].includes(k)?'Original FOV-inspired open-sided thin geometry.  No vertical join stroke is drawn.':'Vertical geometry is derived by rotating original FOV frames; visual approval pending.';
 }
 function dataUrlToImage(data){const im=new Image();im.src=data;im.onload=()=>render();return im}
 // Connected-component extraction takes the original complete frame away as a
 // single component, including the thick caution frame's inner outline.
 function inferCutoff(pixels){const rows=[];for(let y=0;y<288;y++){let count=0;for(let x=0;x<288;x++)if(pixels[(y*288+x)*4+3]>15)count++;rows.push(count)}const runs=[];let start=-1;for(let y=18;y<255;y++){if(rows[y]>3&&start<0)start=y;if(start>=0&&(rows[y]<=3||y===254)){if(y-start>=5)runs.push([start,y]);start=-1}}return runs.length>1?clamp(runs[1][0]-6,60,225):170}
-function extractInterior(src){const source=document.createElement('canvas');source.width=source.height=288;const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,288,288);const imageData=g.getImageData(0,0,288,288),d=imageData.data;
+function extractInterior(src,sourcePath=""){const source=document.createElement('canvas');source.width=source.height=288;const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,288,288);const imageData=g.getImageData(0,0,288,288),d=imageData.data;
+ // Separate any source-derived border, including fade gradients or open caps.
+ const file=sourcePath.toLowerCase();
+ const frameName=file.includes('freeview')?'border_fade':file.includes('decrease-field-of-view')?'border_left_cap':file.includes('increase-field-of-view')?'border_right_cap':null;
+ if(frameName){const frame=artImages.get(frameName+'.full');if(frame?.complete&&frame.naturalWidth){
+  const cc=document.createElement('canvas');cc.width=cc.height=288;const gg=cc.getContext('2d',{willReadFrequently:true});gg.drawImage(frame,0,0);const px=gg.getImageData(0,0,288,288).data;
+  for(let i=0;i<288*288;i++)if(px[i*4+3]>10)d[i*4+3]=0;
+ }}
+ if(file.includes('esp-on-icon')){for(let i=0;i<288*288;i++){const k=i*4;if(d[k]<65&&d[k+1]<65&&d[k+2]<65)d[k+3]=0;}}
  const n=288*288,active=new Uint8Array(n),seen=new Uint8Array(n),queue=new Int32Array(n);let largest=[],maxSize=0,frameFound=false;
  for(let i=0;i<n;i++){const k=i*4;active[i]=Math.max(d[k],d[k+1],d[k+2])*d[k+3]>255?1:0}
  for(let i=0;i<n;i++){
@@ -169,8 +247,8 @@ async function selectArtwork(id){if(builtins[id]){patch({artwork:id,label:builti
 }
 async function ensureArtLoaded(id){
  if(!id?.startsWith('archive:')||artInfo.has(id)||!zip)return;
- const p=id.slice(8),blob=await zip.blob(p),bm=await createImageBitmap(blob);
- try{const mask=extractInterior(bm);artInfo.set(id,{info:{label:pathName(p),style:'library',source:p},full:mask.full,symbol:mask.full,borderDetected:mask.borderDetected,suggestedCut:mask.suggestedCut});}
+ const p=canonicalSource(id),blob=await zip.blob(p),bm=await createImageBitmap(blob);
+ try{const mask=extractInterior(bm,p);artInfo.set(id,{info:{label:pathName(p),style:'library',source:p},full:mask.full,symbol:mask.full,borderDetected:mask.borderDetected,suggestedCut:mask.suggestedCut});}
  finally{bm.close()}
  render();
 }
@@ -190,8 +268,8 @@ class ZipSource{
 }
 async function initZip(file,persist=true){if(file.size>90e6)throw Error('Archive too large (90 MB maximum)');$('archiveStatus').textContent='Reading original image archive…';const buffer=await file.arrayBuffer();const reader=new ZipSource(buffer);const count=[...reader.files.keys()].filter(p=>p.toLowerCase().endsWith('.png')).length;
  if(count<4000)throw Error(`Archive contains only ${count} PNGs.  Select the original Star Citizen Icons.zip.`);
- zip=reader;loadedZip=true;$('archiveStatus').textContent=`${count.toLocaleString()} original PNGs ready.  Click any result to edit it.`;
- $('libraryBadge').textContent=`${count.toLocaleString()} original icons loaded`;
+ zip=reader;loadedZip=true;$('archiveStatus').textContent=`${gallery.length.toLocaleString()} unique artworks selected from ${count.toLocaleString()} original files.`;
+ $('libraryBadge').textContent=`${gallery.length.toLocaleString()} unique artworks loaded`;
  if(persist)try{await putDB('iconArchive',file)}catch{toast('Archive loaded for this session.  Local browser cache unavailable.')}
  updateLibrary();if(m.artwork.startsWith('archive:'))await ensureArtLoaded(m.artwork);return count;
 }
@@ -202,28 +280,36 @@ function db(){return new Promise((resolve,reject)=>{const request=indexedDB.open
 async function putDB(key,value){const d=await db();await new Promise((res,rej)=>{const tx=d.transaction('assets','readwrite');tx.objectStore('assets').put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});d.close()}
 async function getDB(key){const d=await db();const result=await new Promise((res,rej)=>{const tx=d.transaction('assets');const req=tx.objectStore('assets').get(key);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});d.close();return result}
 function classification(p){const parts=p.split('/').slice(1);const names=Object.keys(COLORS).map(x=>x[0].toUpperCase()+x.slice(1));const shade=parts.find(x=>names.includes(x))||'Other';let category=parts[0]||'Other';if(category==='Unused')category='Unused / '+(parts[1]||'Misc');if(category==='Custom'&&parts.length>2)category='Custom / '+parts[1];return {shade,category}}
-const iconCatalog=FILE_INDEX.map(p=>({id:'archive:'+p,source:p,title:pathName(p),...classification(p),builtin:false}));
+const iconCatalog=FILE_INDEX.map(p=>({source:p,canonical:canonicalPath(p),title:pathName(p),...classification(p)}));
+const groups=new Map();for(const item of iconCatalog){const key=item.canonical.toLowerCase();
+ if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)}
 const builtByPath=new Map(Object.entries(builtins).map(([k,v])=>['Star Citizen Icons/Custom/'+v.source,k]));
-const gallery=iconCatalog.map(v=>({...v,featured:builtByPath.has(v.source),embedded:builtByPath.get(v.source)}));
+const gallery=[...groups.values()].map(variants=>{
+ const white=variants.find(x=>x.shade==='White');const neutral=variants.find(x=>x.shade==='Other' || x.shade==='Custom');
+ const chosen=white||neutral||variants[0];
+ return {...chosen,id:'archive:'+chosen.canonical,quality:white?'Original white':neutral?'Neutral / verify':'Derived white',variants,featured:Boolean(builtByPath.get(chosen.source)),embedded:builtByPath.get(chosen.source)||null};
+});
+const byCanonical=new Map(gallery.map(x=>[x.id.toLowerCase(),x]));
 const catItems=[...new Set(gallery.map(x=>x.category))].sort((a,b)=>a.localeCompare(b));
-for(const x of catItems){let opt=document.createElement('option');opt.value=x;opt.textContent=x;$('categoryFilter').append(opt)}
+for(const x of catItems){const opt=document.createElement('option');opt.value=x;opt.textContent=x;$('categoryFilter').append(opt)}
+function canonicalSource(id){const item=byCanonical.get(canonicalArtId(id).toLowerCase());return item?.source||id.replace(/^archive:/,'')}
 let debounce;
 $('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>{libPage=0;updateLibrary()},100)};
-for(const id of ['categoryFilter','colorFilter','favoritesOnly'])$(id).onchange=()=>{libPage=0;updateLibrary()};
+for(const id of ['categoryFilter','favoritesOnly'])$(id).onchange=()=>{libPage=0;updateLibrary()};
 $('prevPage').onclick=()=>{libPage=Math.max(0,libPage-1);updateLibrary()};
 $('nextPage').onclick=()=>{libPage++;updateLibrary()};
 function libId(item){return item.embedded||item.id}
 function updateLibrary(){const query=$('search').value.trim().toLowerCase().replace(/[-_]/g,' ');const terms=query.split(/\s+/).filter(Boolean);
- libResults=gallery.filter(it=>{if($('categoryFilter').value!=='all'&&it.category!==$('categoryFilter').value)return false;if($('colorFilter').value!=='all'&&it.shade!==$('colorFilter').value)return false;if($('favoritesOnly').checked&&!favorites.has(libId(it))&&!favorites.has(it.id))return false;const search=(it.title+' '+it.category+' '+it.shade+' '+it.source).toLowerCase().replace(/[-_]/g,' ');return terms.every(term=>search.includes(term))});
+ libResults=gallery.filter(it=>{if($('categoryFilter').value!=='all'&&it.category!==$('categoryFilter').value)return false;if($('favoritesOnly').checked&&!favorites.has(libId(it))&&!favorites.has(it.id))return false;const search=(it.title+' '+it.category+' '+it.source).toLowerCase().replace(/[-_]/g,' ');return terms.every(term=>search.includes(term))});
  libResults.sort((a,b)=>Number(b.featured)-Number(a.featured)||Number(favorites.has(libId(b)))-Number(favorites.has(libId(a)))||a.title.localeCompare(b.title));
  const pages=Math.max(1,Math.ceil(libResults.length/PAGE));libPage=Math.min(libPage,pages-1);
- $('libSummary').textContent=`${libResults.length.toLocaleString()} matching originals · ${loadedZip?'image previews ready':'load ZIP for full previews'}`;
+ $('libSummary').textContent=`${libResults.length.toLocaleString()} unique white artworks · ${loadedZip?'image previews ready':'load ZIP for full previews'}`;
  $('pageStatus').textContent=`Page ${libPage+1} / ${pages}`;$('prevPage').disabled=!libPage;$('nextPage').disabled=libPage>=pages-1;
  const frag=document.createDocumentFragment(),previews=[];
  for(const item of libResults.slice(libPage*PAGE,(libPage+1)*PAGE)){const id=libId(item);const b=document.createElement('button');b.className='libItem'+(m.artwork===id?' active':'');b.title=item.source;b.dataset.id=id;
  const preview=document.createElement('div');preview.className='placeholder';preview.textContent=loadedZip?'Loading…':'ZIP';b.append(preview);
  const name=document.createElement('div');name.className='iname';name.textContent=item.title;b.append(name);
- const info=document.createElement('div');info.className='labelmini';info.textContent=item.category+' · '+item.shade;b.append(info);
+ const info=document.createElement('div');info.className='labelmini';info.textContent=item.category+' · '+item.quality;b.append(info);
  if(favorites.has(id)){const star=document.createElement('span');star.className='star';star.textContent='★';b.append(star)}
  b.onclick=()=>selectArtwork(id);b.oncontextmenu=e=>{e.preventDefault();toggleFavorite(id)};
  frag.append(b);previews.push([item,b,preview]);
@@ -237,30 +323,69 @@ async function queueThumb(item,element,placeholder){const id=libId(item);if(item
   thumbUrls.set(item.source,src);if(thumbUrls.size>250){const old=thumbUrls.keys().next().value;URL.revokeObjectURL(thumbUrls.get(old));thumbUrls.delete(old)}
  }}if(element.isConnected)attachThumb(element,placeholder,src)}catch(err){placeholder.textContent='N/A'}
 }
-function attachThumb(element,placeholder,src){if(!element.isConnected)return;const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=src;im.onerror=()=>im.replaceWith(placeholder);placeholder.replaceWith(im)}
+function attachThumb(element,placeholder,src,quality='Original white'){
+ if(!element.isConnected)return;const im=new Image();im.alt='';im.onload=()=>{
+  if(!element.isConnected)return;const c=document.createElement('canvas');c.width=c.height=100;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,100,100);
+  const pixels=g.getImageData(0,0,100,100),p=pixels.data;for(let i=0;i<p.length;i+=4){
+   const lum=Math.max(p[i],p[i+1],p[i+2]);const gray=Math.abs(p[i]-p[i+1])<2&&Math.abs(p[i+1]-p[i+2])<2;
+   const strength=gray?Math.round((p[i]+p[i+1]+p[i+2])/3):lum;
+   p[i]=p[i+1]=p[i+2]=strength;
+  }g.putImageData(pixels,0,0);placeholder.replaceWith(c);
+ };im.onerror=()=>{placeholder.textContent='N/A'};im.src=src;
+}
 function toggleFavorite(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);try{storage.setItem('sc-studio-favorites-v1',JSON.stringify([...favorites]))}catch{}$('favoriteArt').textContent=favorites.has(m.artwork)?'★ Remove favorite':'☆ Favorite artwork';if(activeTab==='library')updateLibrary()}
 $('favoriteArt').onclick=()=>toggleFavorite(m.artwork);
-$('customArt').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>4e6)throw Error('PNG exceeds 4 MB');const bitmap=await createImageBitmap(f);const masked=extractInterior(bitmap);bitmap.close();const id='custom:'+uid();artInfo.set(id,{full:masked.full,symbol:masked.full,info:{label:f.name.replace(/\.png$/i,''),source:f.name,style:'custom'},borderDetected:masked.borderDetected});patch({artwork:id,composition:'original',label:f.name.replace(/\.png$/i,'').toUpperCase(),symbolCut:masked.suggestedCut});switchTab('design');toast('Custom artwork imported.  Export a recipe to preserve it across browsers.')}catch(err){toast(err.message)}finally{e.target.value=''}};
-function cleanModel(x){const d=defaults();const allowed=['role','artwork','borderStyle','borderColor','interiorColor','composition','label','font','size','autoFit','uppercase','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY'];for(const k of allowed)if(x[k]!==undefined)d[k]=x[k];d.borderColor=hex(d.borderColor);d.interiorColor=hex(d.interiorColor);if(!['thin','thick','none'].includes(d.borderStyle))d.borderStyle='thin';if(!['original','editable','symbol','text'].includes(d.composition))d.composition='original';d.label=String(d.label).slice(0,72);
- d.size=clamp(Number(d.size)||34,15,70);
- d.spacing=clamp(d.spacing,-1,10);
- d.textY=clamp(d.textY||220,80,252);
- d.symbolCut=clamp(d.symbolCut||176,90,235);
- d.glyphScale=clamp(d.glyphScale||100,40,175);
- d.lineSpacing=clamp(d.lineSpacing||1.12,.75,1.5);
- d.glyphX=clamp(d.glyphX,-65,65);d.glyphY=clamp(d.glyphY,-65,65);
- d.version=2;return d}
-function recipe(){return {format:'SC-SMART-DECK-ICON-RECIPE',version:2,background:'#000000',size:288,recipe:deepCopy(m),source:{artwork:m.artwork,origin:builtins[m.artwork]?'embedded original':m.artwork.startsWith('archive:')?'original owner archive':'local',...(m.artwork.startsWith('custom:')&&artInfo.get(m.artwork)?.full?.src?{assetData:artInfo.get(m.artwork).full.src}:{})},note:'Complete border is one graphic.  Interior is symbol and lettering only.  Background always black.'}}
-function importRecipeJSON(x){if(x.format!=='SC-SMART-DECK-ICON-RECIPE'||x.background!=='#000000')throw Error('Invalid or non-black-background recipe');const model=x.version===2?x.recipe:{borderStyle:x.border?.style,borderColor:x.border?.color,interiorColor:x.interior?.color,artwork:x.interior?.artwork,composition:x.interior?.composition,label:x.interior?.label,size:x.interior?.labelSize,role:x.role};if(!model)throw Error('Missing recipe');
- if(typeof x.source?.assetData==='string'&&x.source.assetData.startsWith('data:image/png;base64,')&&x.source.assetData.length<2e6&&typeof model.artwork==='string'&&model.artwork.startsWith('custom:')){
-  const img=dataUrlToImage(x.source.assetData);artInfo.set(model.artwork,{info:{label:'Imported custom artwork',style:'custom',source:'recipe'},full:img,symbol:img,borderDetected:false});
- }
- m=cleanModel(model);history=[];future=[];persistCurrent();updateControls();if(m.artwork.startsWith('archive:')&&!zip){toast('Recipe loaded.  Import the original icon ZIP to see its artwork.')}else{if(m.artwork.startsWith('archive:'))ensureArtLoaded(m.artwork).catch(e=>toast(e.message));toast('Recipe imported successfully.')}}
+$('customArt').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>4e6)throw Error('PNG exceeds 4 MB');const bitmap=await createImageBitmap(f);const masked=extractInterior(bitmap,f.name);bitmap.close();const id='custom:'+uid();artInfo.set(id,{full:masked.full,symbol:masked.full,info:{label:f.name.replace(/\.png$/i,''),source:f.name,style:'custom'},borderDetected:masked.borderDetected});patch({artwork:id,composition:'original',label:f.name.replace(/\.png$/i,'').toUpperCase(),symbolCut:masked.suggestedCut});switchTab('design');toast('Custom artwork imported.  Export a recipe to preserve it across browsers.')}catch(err){toast(err.message)}finally{e.target.value=''}};
+
+function canonicalPath(p){const parts=String(p).split('/');return parts.filter((v,i)=>i<2||!PALETTE_DIRS.has(v.toLowerCase())).join('/')}
+function canonicalArtId(id){if(typeof id!=='string'||!id.startsWith('archive:'))return id;
+ return 'archive:'+canonicalPath(id.slice(8))}
+function cleanModel(x){const d=defaults();let src=x||{};
+ if(src.border&&src.interior)src={...src,borderStyle:src.border.style,borderLayout:src.border.layout,borderColor:src.border.color,interiorColor:src.interior.color,artwork:src.interior.assetId||src.interior.artwork,composition:src.interior.composition||src.composition,label:src.text?.value??src.interior.label,size:src.text?.fontSizePx??src.size,spacing:src.text?.trackingPx??src.spacing,textY:src.text?.y??src.textY,lineSpacing:src.text?.lineSpacing??src.lineSpacing,uppercase:src.text?.uppercase??src.uppercase,backgroundTreatment:src.background?.treatment||'black',pairArt:src.group?.pairArt||'',pairLabel:src.group?.pairLabel||'',pairGap:src.group?.gap??12,role:src.role||'action'};
+ const allowed=['role','artwork','borderStyle','borderLayout','borderColor','interiorColor','composition','label','font','size','uppercase','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY','backgroundTreatment','pairArt','pairLabel','pairGap'];
+ for(const k of allowed)if(src[k]!==undefined)d[k]=src[k];
+ d.borderColor=hex(d.borderColor);d.interiorColor=hex(d.interiorColor);
+ if(!['thin','thick','none','fade'].includes(d.borderStyle))d.borderStyle='thin';
+ if(!['standalone','left-cap','right-cap','top-cap','bottom-cap','horizontal-middle','vertical-middle'].includes(d.borderLayout))d.borderLayout='standalone';
+ if(!['black','illuminated'].includes(d.backgroundTreatment))d.backgroundTreatment='black';
+ if(!['original','editable','symbol','text'].includes(d.composition))d.composition='original';
+ d.artwork=canonicalArtId(d.artwork);d.pairArt=canonicalArtId(d.pairArt);
+ d.label=String(d.label||'').slice(0,72);d.pairLabel=String(d.pairLabel||'').slice(0,72);
+ d.font='uav';d.autoFit=false;d.size=clamp(Number(d.size)||34,15,70);
+ d.spacing=clamp(d.spacing,-1,10);d.textY=clamp(d.textY||220,80,252);
+ d.symbolCut=clamp(d.symbolCut||176,90,235);d.glyphScale=clamp(d.glyphScale||100,40,175);
+ d.lineSpacing=clamp(d.lineSpacing||1.12,.75,1.5);d.glyphX=clamp(d.glyphX,-65,65);d.glyphY=clamp(d.glyphY,-65,65);d.pairGap=clamp(d.pairGap,0,32);
+ d.version=3;return d;
+}
+function openEdges(layout){return {'left-cap':['right'],'right-cap':['left'],'top-cap':['bottom'],'bottom-cap':['top'],'horizontal-middle':['left','right'],'vertical-middle':['top','bottom']}[layout]||[]}
+function recipe(){return {format:'SC-SMART-DECK-ICON-RECIPE',version:3,
+ canvas:{width:288,height:288,color:'#000000'},background:{treatment:m.backgroundTreatment},
+ border:{style:m.borderStyle,color:m.borderColor,layout:m.borderLayout,openEdges:openEdges(m.borderLayout)},
+ interior:{assetId:m.artwork,color:m.interiorColor,composition:m.composition},
+ text:{value:m.label,font:'local-uav-osd-sans-mono',fontSizePx:m.size,trackingPx:m.spacing,lineSpacing:m.lineSpacing,y:m.textY,align:'center',uppercase:m.uppercase},
+ role:m.role,group:m.borderLayout==='standalone'?null:{id:'paired-'+slug(m.label||artTitle(m.artwork)),orientation:m.borderLayout.includes('top')||m.borderLayout.includes('bottom')||m.borderLayout.includes('vertical')?'vertical':'horizontal',pairArt:m.pairArt,pairLabel:m.pairLabel,gap:m.pairGap},
+ rendering:{glyphScale:m.glyphScale,symbolCut:m.symbolCut,glyphX:m.glyphX,glyphY:m.glyphY},
+ source:{artwork:m.artwork,origin:builtins[m.artwork]?'embedded original':m.artwork.startsWith('archive:')?'original owner archive':'local',...(m.artwork.startsWith('custom:')&&artInfo.get(m.artwork)?.full?.src?{assetData:artInfo.get(m.artwork).full.src}:{})},
+ note:'Canvas always black.  Complete border is one graphic.  Typed text requires original UAV OSD Sans Mono and never auto-resizes.'}}
+function importRecipeJSON(x){if(x.format!=='SC-SMART-DECK-ICON-RECIPE')throw Error('Not an SC Smart Deck icon recipe');
+ if(!(x.version===2||x.version===3))throw Error('Unsupported recipe version');
+ if(x.version===2&&x.background!=='#000000')throw Error('Original canvas must be black');
+ if(x.version===3&&x.canvas?.color!=='#000000')throw Error('Canvas must be black');
+ const model=x.version===2?x.recipe:{border:x.border,interior:x.interior,text:x.text,background:x.background,role:x.role,composition:x.interior?.composition,group:x.group};
+ if(!model)throw Error('Missing recipe body');
+ let n=cleanModel(model);
+ if(x.version===3&&x.rendering)n=cleanModel({...n,...x.rendering});
+ if(typeof x.source?.assetData==='string'&&x.source.assetData.startsWith('data:image/png;base64,')&&x.source.assetData.length<2e6&&n.artwork.startsWith('custom:')){
+  const im=dataUrlToImage(x.source.assetData);artInfo.set(n.artwork,{info:{label:'Imported artwork',style:'custom',source:'recipe'},full:im,symbol:im,borderDetected:false});}
+ m=n;history=[];future=[];persistCurrent();updateControls();
+ if(m.artwork.startsWith('archive:')){if(!zip)toast('Recipe loaded.  Import original icon ZIP to view its artwork.');else ensureArtLoaded(m.artwork).catch(e=>toast(e.message))}
+ else toast('Recipe imported.  Font size preserved exactly.');
+}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 async function canvasBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG conversion failed')),'image/png'))}
 const baseFilename=()=>`SC-${slug(m.artwork.replace(/^archive:/,''))}-${m.borderStyle}-${slug(colorName(m.borderColor))}-${slug(colorName(m.interiorColor))}`;
-async function downloadPNG(){download(await canvasBlob(canvas),baseFilename()+'.png');toast('288 × 288 PNG exported.')}
-$('downloadPng').onclick=()=>downloadPNG().catch(e=>toast(e.message));
+async function downloadPNG(){assertFont(m);download(await canvasBlob(canvas),baseFilename()+'.png');toast('288 × 288 PNG exported.')}
+$('downloadPng').onclick=()=>downloadPNG().catch(e=>toast('Export blocked: '+e.message));
 function exportRecipe(){download(new Blob([JSON.stringify(recipe(),null,2)],{type:'application/json'}),baseFilename()+'.json')}
 $('downloadRecipe').onclick=exportRecipe;$('exportJson').onclick=exportRecipe;
 function copyText(t){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(t)}const el=document.createElement('textarea');el.value=t;document.body.append(el);el.select();document.execCommand('copy');el.remove();return Promise.resolve()}
@@ -289,10 +414,55 @@ function zipPack(files){const parts=[],central=[];let offset=0;for(const f of fi
  const centralSize=central.reduce((s,c)=>s+c.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
  return new Blob([...parts,...central,e],{type:'application/zip'})
 }
-$('exportStates').onclick=async()=>{try{const files=[];const manifest={format:'SC-SMART-DECK-ICON-SET',version:1,size:288,background:'#000000',source:recipe(),states:{}};for(const state of ['on','off','unknown']){const c=document.createElement('canvas');c.width=c.height=288;draw(variantModel(state),c.getContext('2d'));const data=new Uint8Array(await(await canvasBlob(c)).arrayBuffer());const name=`${slug(m.label||artTitle(m.artwork))}-${state}.png`;files.push({name,data});manifest.states[state]={file:name,meaning:state==='unknown'?'state not confirmed':'telemetry-confirmed '+state,colors:sets[state]}}files.push({name:'manifest.json',data:JSON.stringify(manifest,null,2)});download(zipPack(files),`SC-${slug(m.label||'state-icon')}-state-set.zip`);toast('Exported ON / OFF / UNKNOWN PNGs + manifest.')}catch(e){toast('Export failed: '+e.message)}};
+$('exportStates').onclick=async()=>{try{assertFont(m);const files=[];const manifest={format:'SC-SMART-DECK-ICON-SET',version:1,size:288,background:'#000000',source:recipe(),states:{}};for(const state of ['on','off','unknown']){const c=document.createElement('canvas');c.width=c.height=288;draw(variantModel(state),c.getContext('2d'));const data=new Uint8Array(await(await canvasBlob(c)).arrayBuffer());const name=`${slug(m.label||artTitle(m.artwork))}-${state}.png`;files.push({name,data});manifest.states[state]={file:name,meaning:state==='unknown'?'state not confirmed':'telemetry-confirmed '+state,colors:sets[state]}}files.push({name:'manifest.json',data:JSON.stringify(manifest,null,2)});download(zipPack(files),`SC-${slug(m.label||'state-icon')}-state-set.zip`);toast('Exported ON / OFF / UNKNOWN PNGs + manifest.')}catch(e){toast('Export failed: '+e.message)}};
+
+const capPartner={'left-cap':'right-cap','right-cap':'left-cap','top-cap':'bottom-cap','bottom-cap':'top-cap','horizontal-middle':'right-cap','vertical-middle':'bottom-cap'};
+function partnerModel(){const art=m.pairArt||m.artwork;return {...m,artwork:art,label:m.pairLabel||artTitle(art),borderLayout:capPartner[m.borderLayout]||'right-cap'};}
+function updatePairControls(){
+ const layout=m.borderLayout||'standalone',pair=layout!=='standalone';
+ $('pairSection').hidden=!pair;
+ if(!pair)return;
+ const sel=$('pairSource');if(sel.options.length<=1){
+  for(const item of gallery){const o=document.createElement('option');o.value=item.id;o.textContent=item.title+' ('+item.category+')';sel.append(o)}
+  for(const [key,val] of Object.entries(builtins)){const o=document.createElement('option');o.value=key;o.textContent=val.label+' [featured]';sel.append(o)}
+ }
+ let target=m.pairArt||m.artwork;if(![...sel.options].some(x=>x.value===target))target=m.artwork;
+ sel.value=target;$('pairLabel').value=m.pairLabel||'';
+ $('pairPreview').style.flexDirection=layout==='top-cap'||layout==='bottom-cap'||layout==='vertical-middle'?'column':'row';
+ $('pairPreview').style.gap=m.pairGap+'px';
+ $('pairStatus').textContent=layout.includes('middle')?'Middle pieces require a third key to complete the group.  The two-key preview shows only one adjacent side.':['top-cap','bottom-cap'].includes(layout)?'Vertical shared geometry is derived from the original FOV caps.':'Horizontal caps use the original white FOV border shapes.';
+}
+$('pairSource').onchange=async e=>{
+ const id=e.target.value;patch({pairArt:id});if(id.startsWith('archive:')&&zip)await ensureArtLoaded(id);renderPair();
+};
+function renderPair(){
+ const a=$('pairCanvas1'),b=$('pairCanvas2');if(!a||!b)return;
+ if(m.borderLayout==='standalone')return;
+ const left=['left-cap','top-cap','horizontal-middle','vertical-middle'].includes(m.borderLayout);
+ const first=left?m:partnerModel(),second=left?partnerModel():m;
+ draw(first,a.getContext('2d'));draw(second,b.getContext('2d'));
+}
+$('exportPair').onclick=async()=>{try{
+ if(m.borderLayout==='standalone')throw Error('Choose a shared-edge layout.');
+ assertFont(m);assertFont(partnerModel());
+ if(!getArt(partnerModel().artwork)&&partnerModel().composition!=='text')throw Error('Load the adjacent artwork first.');
+ const left=['left-cap','top-cap','horizontal-middle','vertical-middle'].includes(m.borderLayout);
+ const files=[],entries=[];
+ for(const [index,mod] of (left?[m,partnerModel()]:[partnerModel(),m]).entries()){
+  const c=document.createElement('canvas');c.width=c.height=288;const warnings=[];draw(mod,c.getContext('2d'),warnings);
+  if(warnings.some(w=>w.includes('Source art not loaded')))throw Error('One source is missing.');
+  const name=`${index+1}-${slug(mod.label||artTitle(mod.artwork))}.png`;
+  files.push({name,data:new Uint8Array(await(await canvasBlob(c)).arrayBuffer())});
+  entries.push({position:index,filename:name,asset:mod.artwork,layout:mod.borderLayout,label:mod.label});
+ }
+ const manifest={format:'SC-SMART-DECK-MULTI-KEY',version:1,size:288,orientation:m.borderLayout.includes('top')||m.borderLayout.includes('bottom')||m.borderLayout.includes('vertical')?'vertical':'horizontal',gapPreviewOnly:m.pairGap,entries,source:recipe()};
+ files.push({name:'manifest.json',data:JSON.stringify(manifest,null,2)});
+ download(zipPack(files),`SC-${slug(m.label||'paired-icons')}-pair.zip`);toast('Exported two 288px PNGs + pairing manifest.');
+ }catch(e){toast('Pair export failed: '+e.message)}
+};
 // Restore cached material or activate the self-contained full-library edition.
 (async()=>{
- try{const blob=await getDB('localFont');if(blob)await loadFont(blob)}catch{}
+ try{const blob=await getDB('localFont');if(blob)await loadFont(blob);else await useInstalledUAV()}catch{await useInstalledUAV()}
  const inline=$('embeddedOriginalArchive');
  if(inline){try{
   $('archiveStatus').textContent='Loading bundled original library…';
@@ -301,8 +471,8 @@ $('exportStates').onclick=async()=>{try{const files=[];const manifest={format:'S
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   inline.remove(); zip=new ZipSource(bytes.buffer);loadedZip=true;
   const count=[...zip.files.keys()].filter(k=>k.toLowerCase().endsWith('.png')).length;
-  $('archiveStatus').textContent=`${count.toLocaleString()} original PNGs built in and available offline.`;
-  $('libraryBadge').textContent=`${count.toLocaleString()} originals built in`;
+  $('archiveStatus').textContent=`${gallery.length.toLocaleString()} distinct white artworks, indexed from ${count.toLocaleString()} original PNGs.`;
+  $('libraryBadge').textContent=`${gallery.length.toLocaleString()} unique artworks`;
   updateLibrary();if(m.artwork.startsWith('archive:'))await ensureArtLoaded(m.artwork);
   return;
  }catch(e){console.warn('Embedded archive unavailable',e);toast('Full library could not initialize: '+e.message)}}
