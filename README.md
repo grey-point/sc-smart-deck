@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.7)
+# SC Smart Deck (v0.2.8)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -122,3 +122,7 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 ## LIVE v0.2.7
 
 Artwork import compatibility: decode normal image data URLs first, then try bitmap and object URL paths; recognize actual PNG/JPEG/WebP/GIF/BMP contents even with missing or incorrect MIME labels; preserve decoded 288px PNGs when possible, otherwise resize to PNG. 12 MB input limit, explicit import progress and errors. Existing artwork/settings unchanged. Actual embedded-browser regression requires hardware confirmation.
+
+## LIVE v0.2.8
+
+Stream Deck's file selector returns an encoded absolute path rather than reliably exposing browser File contents. Artwork import now resolves the selected local path, reads the actual bytes in the plugin, and transfers bounded chunks to the inspector for existing image normalization. Standard file-object fallback and a paste-path recovery field are retained. Source path is not persisted; custom art remains embedded in settings. Read-only local raster files; no network paths. Physical picker test pending.

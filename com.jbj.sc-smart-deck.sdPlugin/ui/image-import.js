@@ -57,5 +57,17 @@ async function importIcon(file,env=globalThis){
  }finally{if(typeof img.close==='function')img.close();}
 }
 
-globalThis.SC_IMAGE_IMPORT=Object.freeze({imageMime,decodeImage,importIcon});
+function selectedPath(inputValue,file){
+ const absolute=s=>typeof s==='string'&&/^[A-Za-z]:[\\/]/.test(s)&&!/^C:\\fakepath\\/i.test(s);
+ for(const raw of [inputValue,file?.path,file?.name]){
+  if(typeof raw!=='string'||!raw)continue;
+  const cleaned=raw.replace(/^C:\\fakepath\\/i,'');
+  let decoded=cleaned;try{decoded=decodeURIComponent(cleaned);}catch{}
+  if(absolute(decoded))return decoded;
+  if(absolute(cleaned))return cleaned;
+ }
+ return null;
+}
+
+globalThis.SC_IMAGE_IMPORT=Object.freeze({imageMime,decodeImage,importIcon,selectedPath});
 })();
