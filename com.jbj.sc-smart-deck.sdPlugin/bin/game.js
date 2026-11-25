@@ -1,6 +1,8 @@
 import http2 from 'node:http2';
 import { GrpcDecoder, grpcFrame, nested, numberAt, fields } from './proto.js';
-import { readState, FUNCTION_META } from './state.js';
+import { readState, FUNCTION_META, actorContext, shipIdentity, recommendedContext } from './state.js';
+
+import { BASELINE, inspectSection, schemaCapabilities, readInstalledSchema } from './live-schema.js';
 
 const ENDPOINT = 'http://127.0.0.1:2942';
 const SERVICE = '/sc.game.telemetry.v1.GameTelemetryService/';
@@ -18,6 +20,9 @@ export class GameTelemetry {
     this.onUpdate = onUpdate;
     this.log = log;
     this.sections = new Map();
+    this.schema=BASELINE;
+    this.schemaStatus='Reference schema; installed executable not inspected';
+    this.schemaBusy=false;
     this.history = [];
     this.lastSample = null;
     this.active = true;
@@ -34,7 +39,20 @@ export class GameTelemetry {
     return value && Date.now() - value.at < FRESH_MS ? value.bytes : undefined;
   }
 
-  state(id) { return readState(id, this.section('vehicle'), this.section('actor')); }
+  context(){return actorContext(this.section('actor'));}
+  ship(){return shipIdentity(this.section('vehicle'),this.section('actor'));}
+  state(id) {
+    if(id==='context')return this.context()==='unknown'?'unknown':'on';
+    if(id==='ship_identity')return this.ship()?'on':'unknown';
+    return readState(id, this.section('vehicle'), this.section('actor'));
+  }
+  async inspectInstalled(exe){
+    if(this.schemaBusy)return;
+    this.schemaBusy=true;this.schemaStatus='Inspecting installed LIVE schema';
+    try{this.schema=await readInstalledSchema(exe);this.schemaStatus='Installed LIVE schema validated against runtime field mappings';}
+    catch(e){this.schema=BASELINE;this.schemaStatus='Installed schema not loaded: '+(e.code?'File access failed ('+e.code+')':String(e.message).replace(/[\r\n]/g,' ').slice(0,180));}
+    finally{this.schemaBusy=false;this.onUpdate();}
+  }
 
   /** Small, read-only LIVE diagnostic snapshot.  Never guesses missing state.
    * This deliberately excludes player identity and all other game telemetry.
@@ -76,17 +94,21 @@ export class GameTelemetry {
       states: Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),
       wireLayout: { vehicle: layout(vehicle), flight: layout(nested(vehicle,8)), flightState: layout(flightState), flightSettings: layout(settings), coupled: layout(coupled), masterMode: layout(master), doors: layout(doors), power: layout(power) },
       recentChanges: this.history.slice(),
+      context: this.context(), recommendedContext: recommendedContext(this.context()), ship: this.ship(),
+      actorCrewRoleRaw: numeric(actorState,2),
+      schema: {source:this.schema.source,status:this.schemaStatus,busy:this.schemaBusy,capabilities:schemaCapabilities(this.schema)},
+      explorer: ['vehicle','actor','weapons','turret','events','force_feedback'].flatMap(name=>inspectSection(this.schema,name,this.section(name))),
     };
   }
 
   recordDiagnosticChange() {
     const vehicle = nested(this.section('vehicle'), 2);
-    if (!vehicle) return;
+    if (!vehicle && !this.section('actor')) return;
     const flight = nested(vehicle, 8, 1);
     const coupled = nested(vehicle, 8, 2, 1);
     const master = nested(vehicle, 12);
     const raw = (b,f) => numberAt(b,f) ?? null;
-    const sample = { masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
+    const sample = { context:this.context(), ship:this.ship()?.key??null, states:Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])), masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
       transformRaw: raw(flight,4), transformState: this.state('transform'),
       coupledPresent: !!coupled, coupledEnabled: raw(coupled,1), coupledActive: raw(coupled,2), decoupledState: this.state('decoupled') };
     const signature = JSON.stringify(sample);
@@ -97,6 +119,7 @@ export class GameTelemetry {
   }
 
   checkFreshness() {
+    this.recordDiagnosticChange();
     this.onUpdate();
     if (this.session && Date.now() - this.lastFrameAt > SILENCE_MS) this.restart();
   }
@@ -109,6 +132,8 @@ export class GameTelemetry {
       if (ended) return;
       ended = true;
       this.session?.destroy();
+      this.sections.clear();
+      this.onUpdate();
       this.session = null;
       this.req = null;
       if (this.active && !this.retryTimer) {
@@ -126,7 +151,7 @@ export class GameTelemetry {
         try {
           this.lastFrameAt = Date.now();
           // The game sends sections separately, so retain each section until stale.
-          for (const [field, name] of [[3, 'vehicle'], [6, 'actor']]) {
+          for (const [field, name] of [[3, 'vehicle'], [4,'weapons'], [5,'events'], [6, 'actor'], [7,'force_feedback'], [8,'turret']]) {
             const section = nested(bytes, field);
             if (section) this.sections.set(name, { bytes: section, at: Date.now() });
           }

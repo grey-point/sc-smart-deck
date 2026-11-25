@@ -38,6 +38,21 @@ const imagePaths = Object.freeze({
   power_shields: { on:'power-shields-on', off:'power-shields-off' },
   power_weapons: { on:'power-weapons-on', off:'power-weapons-off' },
 });
+// Temporary neutral artwork. Does not assert the current state of an unsupported control.
+const staticLabels={master_nav:['SCM / NAV','TOGGLE'],transform:['WING','TOGGLE'],doors_closed:['OPEN / CLOSE','DOORS'],doors_locked:['LOCK / UNLOCK','DOORS'],port_locks:['LOCK / UNLOCK','PORTS']};
+const shortLabels={speed_limiter:'SPEED LIMIT',gravity_comp:'GRAV COMP',landing_proximity:'LAND PROX',stability:'STABILITY',ifcs_core:'IFCS CORE',wind_comp:'WIND COMP',command_behaviour:'CMD BEHAV',spacebrake_boost:'BRAKE BOOST',hud_scm:'SCM HUD',hud_nav:'NAV HUD',hud_labels:'HUD LABELS',course_prediction:'COURSE PRED',gsafe_boost:'GSAFE BOOST',proximity:'PROX ASSIST',advanced_hud:'ADV HUD',night_vision:'FLIGHT LIGHT',power_coolers:'COOLERS',power_life:'LIFE SUPPORT',power_gravity:'GRAVITY',power_sensors:'SENSORS',power_emitters:'SHIELD EMIT'};
+const escapeXml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
+function labelImage(lines,footer='',highlight=false){
+ const linesSafe=lines.slice(0,3).map(x=>String(x).slice(0,32));
+ const text=linesSafe.map((s,i)=>'<text x="144" y="'+(116+i*40-(linesSafe.length-1)*12)+'" font-family="monospace" font-size="'+Math.min(30,Math.floor(244/Math.max(1,s.length)*1.55))+'" font-weight="bold" text-anchor="middle" fill="white">'+escapeXml(s)+'</text>').join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 288 288"><rect width="288" height="288" fill="#000"/><rect x="7" y="7" width="274" height="274" rx="45" stroke="#fff" stroke-width="5" fill="'+(highlight?'#242424':'#000')+'"/>'+text+(footer?'<text x="144" y="235" font-family="monospace" font-size="20" text-anchor="middle" fill="#fff">'+escapeXml(footer)+'</text>':'')+'</svg>';
+ return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+function scopedSettings(settings,ship){
+ const entry=ship?.key&&Object.hasOwn(settings.shipArtwork||{},ship.key)?settings.shipArtwork[ship.key]:null;
+ return entry&&typeof entry==='object'?{...settings,...Object.fromEntries(Object.entries(entry).filter(([k,v])=>['imageOn','imageOff','imageUnknown','imageStatic'].includes(k)&&validImage(v)))}:settings;
+}
+
 const imageCache = new Map();
 function bundled(name) {
   if (!imageCache.has(name)) {
@@ -49,7 +64,16 @@ function bundled(name) {
 function validImage(x) {
   return typeof x === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) && x.length < 500000;
 }
-function imageFor(id, state, settings) {
+function imageFor(id, state, settings, gameContext, ship) {
+  settings=scopedSettings(settings,ship);
+  if(id==='context')return labelImage([String(gameContext||'unknown').toUpperCase()],'CONTEXT');
+  if(id==='ship_identity'){const label=ship?.name||ship?.className||'NO SHIP';const words=label.toUpperCase().split(/\s+/);const lines=[];for(const word of words){if(lines.length&&lines.at(-1).length+word.length<15)lines[lines.length-1]+=' '+word;else lines.push(word);}return labelImage(lines,'SHIP');}
+  if(state==='unavailable'&&staticLabels[id]) {
+    if(validImage(settings.imageStatic))return settings.imageStatic;
+    if(validImage(settings.imageUnknown))return settings.imageUnknown;
+    return labelImage(staticLabels[id],'NO DATA');
+  }
+  if(state==='unavailable'&&validImage(settings.imageStatic))return settings.imageStatic;
   if (state === 'moving') return bundled('moving');
   const stateKey=state === 'tertiary' ? 'Tertiary' : state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Unknown';
   const custom=settings[`image${stateKey}`];
@@ -60,7 +84,7 @@ function imageFor(id, state, settings) {
     return bundled(imagePaths[id]?.unknown) || bundled(state === 'unavailable' ? 'unavailable' : 'unknown');
   }
   // A defined state without supplied artwork should never silently acquire an unrelated symbol.
-  return bundled('unknown');
+  return shortLabels[id] ? labelImage([shortLabels[id]],state.toUpperCase(),state==='on') : bundled('unknown');
 }
 
 const keys = new Map();
@@ -89,7 +113,8 @@ function configuredHotkey(key) {
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.3', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    defaultArtwork:Object.fromEntries(['on','off','unknown','unavailable'].map(state=>[state,imageFor(keyFunction(key),state,{},telemetry?.context(),telemetry?.ship())])),
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.4', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
@@ -105,7 +130,7 @@ function refresh() {
         log(`No fresh state confirmation for ${keyFunction(key)} after keypress`);
       }
     }
-    const image=imageFor(keyFunction(key),state,key.settings);
+    const image=imageFor(keyFunction(key),state,key.settings,telemetry?.context(),telemetry?.ship());
     if (image !== key.lastImage) {
       key.lastImage=image;
       send('setImage',context,{image,target:0});
@@ -118,7 +143,7 @@ async function onPress(context) {
   const now=Date.now();
   if (now-key.lastPress < 300) return;
   key.lastPress=now;
-  if (key.settings.pressMode === 'display') return;
+  if (key.settings.pressMode === 'display' || FUNCTION_META[keyFunction(key)].displayOnly) return;
   const id=keyFunction(key);
   const shortcut=configuredHotkey(key);
   if (!shortcut.trim()) {
@@ -170,6 +195,7 @@ function onEvent(event) {
     case 'sendToPlugin': {
       const key=keys.get(context);
       if(key && event.payload?.request==='status')reportStatus(context,key);
+      if(key && event.payload?.request==='inspectLiveSchema' && typeof event.payload.path==='string')void telemetry?.inspectInstalled(event.payload.path).then(()=>reportStatus(context,key));
       break;
     }
   }

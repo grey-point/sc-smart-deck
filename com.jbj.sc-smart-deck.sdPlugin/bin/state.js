@@ -1,4 +1,4 @@
-import { nested, numberAt } from './proto.js';
+import { nested, numberAt, stringAt } from './proto.js';
 
 /**
  * LIVE-first catalog.  Default hotkeys come from the user's exported Star Citizen
@@ -32,6 +32,21 @@ export const FUNCTION_META = Object.freeze({
   power_life:    { label: 'Life support (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
   power_gravity: { label: 'Gravity generators (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
   power_sensors: { label: 'Sensors (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  speed_limiter: {"label":"Speed limiter","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  gravity_comp: {"label":"Gravity compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  landing_proximity: {"label":"Landing proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  stability: {"label":"Flight stability","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  ifcs_core: {"label":"IFCS core","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  wind_comp: {"label":"Wind compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  command_behaviour: {"label":"IFCS command behaviour","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  spacebrake_boost: {"label":"Space brake enables boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  hud_scm: {"label":"Advanced HUD (SCM setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  hud_nav: {"label":"Advanced HUD (NAV setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  hud_labels: {"label":"Advanced HUD labels","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  course_prediction: {"label":"Course prediction","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  gsafe_boost: {"label":"G-Safe disabled by boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
+  context: {"label":"Current gameplay context","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},
+  ship_identity: {"label":"Current ship","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},
   power_emitters:{ label: 'Shield emitters (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
 });
 
@@ -50,9 +65,9 @@ function boolean(value) {
 }
 function availability(bytes, invert = false) {
   if (!bytes) return 'unavailable';
-  if (numberAt(bytes, 1, 0) !== 1) return 'unavailable';
-  const active = numberAt(bytes, 2, 0) === 1;
-  return active !== invert ? 'on' : 'off';
+  const active = numberAt(bytes, 2, 0);
+  if (active !== 0 && active !== 1) return 'unknown';
+  return Boolean(active) !== invert ? 'on' : 'off';
 }
 /** Raw protobuf sections, respecting field indices from the 5.0 extracted schema. */
 export function readState(id, vehicleFrame, actorFrame) {
@@ -95,7 +110,20 @@ export function readState(id, vehicleFrame, actorFrame) {
     }
     case 'esp': return availability(nested(flightSettings, 2));
     case 'gsafe': return availability(nested(flightSettings, 4));
-    case 'cruise': return flightSettings ? boolean(numberAt(nested(flightSettings, 5), 2, 0)) : 'unavailable';
+    case 'cruise': return availability(nested(flightSettings,5));
+    case 'speed_limiter': return availability(nested(flightSettings,7));
+    case 'gravity_comp': return availability(nested(flightSettings,3));
+    case 'landing_proximity': return availability(nested(flightSettings,9));
+    case 'stability': return availability(nested(flightSettings,10));
+    case 'ifcs_core': return availability(nested(flightSettings,11));
+    case 'wind_comp': return availability(nested(flightSettings,16));
+    case 'command_behaviour': return availability(nested(flightSettings,18));
+    case 'spacebrake_boost': return flightSettings ? boolean(numberAt(flightSettings,6,0)) : 'unavailable';
+    case 'hud_scm': return flightSettings ? boolean(numberAt(flightSettings,12,0)) : 'unavailable';
+    case 'hud_nav': return flightSettings ? boolean(numberAt(flightSettings,13,0)) : 'unavailable';
+    case 'hud_labels': return flightSettings ? boolean(numberAt(flightSettings,14,0)) : 'unavailable';
+    case 'course_prediction': return flightSettings ? boolean(numberAt(flightSettings,15,0)) : 'unavailable';
+    case 'gsafe_boost': return flightSettings ? boolean(numberAt(flightSettings,17,0)) : 'unavailable';
     case 'proximity': return availability(nested(flightSettings, 8));
     case 'advanced_hud': {
       if (!flightSettings || !master) return 'unavailable';
@@ -134,7 +162,7 @@ export function actorContext(actorFrame) {
   if (loc === 2) return 'eva';
   if (loc === 3) {
     const role = numberAt(state, 2, 0);
-    return role === 1 ? 'pilot' : role === 2 ? 'gunner' : 'seated';
+    return role === 1 ? 'pilot' : role === 2 ? 'gunner' : role === 3 ? 'crew' : 'seated';
   }
   return 'unknown';
 }
@@ -142,4 +170,18 @@ export function actorContext(actorFrame) {
 export function shipMode(vehicleFrame) {
   const mode = numberAt(nested(vehicleFrame, 2, 12), 1, 0);
   return mode === 1 ? 'NAV' : mode === 2 ? 'SCM' : 'UNKNOWN';
+}
+
+export function shipIdentity(vehicleFrame, actorFrame) {
+  const context=actorContext(actorFrame);
+  if(!['pilot','gunner','crew','seated'].includes(context))return null;
+  const v=nested(vehicleFrame,2);if(!v)return null;
+  const clean=s=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,100);
+  const name=clean(stringAt(v,1)),className=clean(stringAt(v,2)),manufacturer=clean(stringAt(v,3));
+  if(!name&&!className)return null;
+  const type=numberAt(v,4,0);
+  return {name,className,manufacturer,type, key:className||name};
+}
+export function recommendedContext(context){
+  return ({'on-foot':'On Foot',eva:'EVA',pilot:'Flight',gunner:'Turret',crew:'Crew',seated:'Seated'})[context]||null;
 }

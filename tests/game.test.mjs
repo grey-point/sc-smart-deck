@@ -46,9 +46,12 @@ test('actual HTTP/2 gRPC LIVE stream, telemetry gear state, without command RPC'
     assert.equal(snapshot.transformationState,'unavailable');
     assert.equal(snapshot.coupledPresent,false);
     assert.equal(snapshot.states.gear,'on');
-    assert.equal(Object.keys(snapshot.states).length,24);
+    assert.equal(Object.keys(snapshot.states).length,39);
     assert.equal(snapshot.wireLayout.flightState['2'][0].value,'3');
     assert.equal(snapshot.recentChanges.length,1);
+    assert.equal(snapshot.schema.capabilities.masterMode,false);
+    assert.equal(snapshot.schema.capabilities.transformation,true);
+    assert.ok(snapshot.explorer.some(x=>x.path==='vehicle.state.flight.state.gear'&&x.value==='VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED'));
   }finally{
     client?.close();
     for (const session of srv.sessions) session.destroy();

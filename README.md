@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.3)
+# SC Smart Deck (v0.2.4)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -97,3 +97,11 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 
 - Correct the bundled CPLD icon polarity: highlighted when actually coupled, unhighlighted when decoupled. The v0.2.2 decoder is unchanged. Custom ON/OFF images continue to correspond to internal decoupled/coupled states respectively.
 - Hardware diagnostic on 4.10.3 LIVE, Aurora: both coupling states confirmed (present empty submessage versus active=1/enabled=1). Master-mode field 12 and transformation field 4 are absent in the sampled vehicle/flight-state messages; the history records no change in either expected field. Doors message also absent in the final snapshot. Do not infer state from hotkeys or shield/weapon power. Keep these controls keyboard-capable and neutral until independently supported.
+
+## LIVE v0.2.4
+
+- Unsupported SCM/NAV, transformation, door and port controls retain hotkeys and explicit NO DATA static artwork. Custom static icons can be set independently. Actual telemetry automatically takes precedence when present.
+- 15 new catalog entries: 13 IFCS/settings indicators and two display-only context/ship keys. Unassigned hotkeys are intentionally blank. Active flag is read only from present IFCS messages, even when enabled=false; hardware validation required.
+- Current context and ship/class are shown in every inspector; current ship artwork overrides are per key and class. Crew role is CREW, not confirmed passenger. No automatic switching into the original profile (SDK restriction).
+- Explorer decodes named fields from vehicle/actor/weapons/turret/events/force feedback; excludes balance and other personal fields. LIVE reference distinguishes 5.0-only fields. Optional read-only on-disk LIVE executable inspection validates descriptors and runtime mapping; a mismatch uses the reference and reports an error rather than guessing. The scanner is opt-in and not tested against a real Windows game executable. No game process access or game-control RPC.
+- Temporary neutral SVG artwork for new functions; existing validated artwork unchanged. Physical tests required.
