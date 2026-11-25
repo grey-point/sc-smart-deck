@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {SchemaCache} from '../com.jbj.sc-smart-deck.sdPlugin/bin/schema-cache.js';
 import {BASELINE,inspectSection,schemaCapabilities,readInstalledSchema} from '../com.jbj.sc-smart-deck.sdPlugin/bin/live-schema.js';
 import {shipIdentity,actorContext,recommendedContext} from '../com.jbj.sc-smart-deck.sdPlugin/bin/state.js';
 import {encodeString,encodeVarint} from '../com.jbj.sc-smart-deck.sdPlugin/bin/proto.js';
@@ -29,5 +30,5 @@ test('read-only on-disk descriptor scanner validates a synthetic LIVE executable
  const messageBytes=(name,fields)=>Buffer.concat([encodeString(1,name),...Object.entries(fields).map(([id,f])=>m(2,fieldBytes(id,f))),...Object.entries(BASELINE.enums).filter(([k])=>k.startsWith(name+'.')).map(([k,e])=>m(4,enumBytes(k.split('.').at(-1),e)))]);
  const descriptor=Buffer.concat([encodeString(1,'sc/game/telemetry/v1/test.proto'),encodeString(2,'sc.game.telemetry.v1'),...Object.entries(BASELINE.messages).map(([n,f])=>m(4,messageBytes(n,f))),...Object.entries(BASELINE.enums).filter(([k])=>!k.includes('.')).map(([n,e])=>m(5,enumBytes(n,e))),encodeString(12,'proto3')]);
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'sc-live-schema-'));
- try{const exe=path.join(dir,'LIVE','Bin64','StarCitizen.exe');await fs.mkdir(path.dirname(exe),{recursive:true});await fs.writeFile(exe,Buffer.concat([Buffer.alloc(123),descriptor,Buffer.alloc(8)]));const schema=await readInstalledSchema(exe);assert.equal(schema.source,'Installed LIVE executable');assert.deepEqual(schemaCapabilities(schema),schemaCapabilities(BASELINE));}finally{await fs.rm(dir,{recursive:true,force:true});}
+ try{const exe=path.join(dir,'LIVE','Bin64','StarCitizen.exe');await fs.mkdir(path.dirname(exe),{recursive:true});await fs.writeFile(exe,Buffer.concat([Buffer.alloc(123),descriptor,Buffer.alloc(8)]));const schema=await readInstalledSchema(exe);assert.equal(schema.source,'Installed LIVE executable');assert.deepEqual(schemaCapabilities(schema),schemaCapabilities(BASELINE));const cacheFile=path.join(dir,'cache.json');const cache=new SchemaCache(cacheFile);await cache.inspect(exe);const restored=await new SchemaCache(cacheFile).restore();assert.equal(restored.source,'Installed LIVE executable (cached)');await fs.appendFile(exe,Buffer.from([1]));assert.equal(await cache.isCurrent(),false);assert.equal(await new SchemaCache(cacheFile).restore(),null);}finally{await fs.rm(dir,{recursive:true,force:true});}
 });

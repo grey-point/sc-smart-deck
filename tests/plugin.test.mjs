@@ -41,7 +41,7 @@ async function until(predicate,timeout=2400){
  while(Date.now()-start<timeout){const v=predicate();if(v)return v;await new Promise(r=>setTimeout(r,20));}
  throw Error('Timed out waiting for expected Stream Deck event');
 }
-test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, never uses 5.0 RPC', {timeout:10000},async()=>{
+test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, never uses 5.0 RPC', {timeout:15000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scsmart-'));
  const log=path.join(dir,'keys.txt');fs.writeFileSync(log,'');
  const game=http2.createServer();const sessions=new Set();const calls=[];
@@ -65,13 +65,13 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
  });
  await new Promise(resolve=>host.listen(0,'127.0.0.1',resolve));
  try{
-   child=spawn(process.execPath,[plugin,'-port',String(host.address().port),'-pluginUUID','com.jbj.sc-smart-deck','-registerEvent','registerPlugin','-info','{}'],{
+   child=spawn(process.execPath,[plugin,'-port',String(host.address().port),'-pluginUUID','com.jbj.sc-smart-deck','-registerEvent','registerPlugin','-info',JSON.stringify({devices:[{id:'test-device',type:2}]})],{
      env:{...process.env,NODE_ENV:'test',SC_SMART_DECK_TEST_ENDPOINT:`http://127.0.0.1:${game.address().port}`,SC_SMART_DECK_TEST_KEY_LOG:log},
      stdio:['ignore','pipe','pipe']
    });
    let output='';child.stderr.on('data',b=>output+=b.toString());
    await until(()=>messages.find(x=>x.event==='registerPlugin'));
-   const event=(event,context,settings)=>peer.write(encodeWs({event,action:'com.jbj.sc-smart-deck.ship-toggle',context,payload:{settings}}));
+   const event=(event,context,settings)=>peer.write(encodeWs({event,action:'com.jbj.sc-smart-deck.ship-toggle',context,device:'test-device',payload:{settings}}));
    event('willAppear','gear',{function:'gear'});
    const expectedDown=`data:image/png;base64,${fs.readFileSync(path.join(root,'com.jbj.sc-smart-deck.sdPlugin','imgs','gear-down.png')).toString('base64')}`;
    const expectedUp=`data:image/png;base64,${fs.readFileSync(path.join(root,'com.jbj.sc-smart-deck.sdPlugin','imgs','gear-up.png')).toString('base64')}`;
@@ -100,6 +100,25 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='doors'));
    event('keyDown','doors',{function:'doors_closed'});
    await until(()=>fs.readFileSync(log,'utf8').includes(';|60\n'));
+   const actorFrame=(loc,role=0)=>m(6,m(2,Buffer.concat([v(1,loc),v(2,role)])));
+   emitter.write(grpcFrame(actorFrame(3,1)));
+   event('willAppear','auto',{function:'context_switch'});
+   await new Promise(r=>setTimeout(r,1300));
+   assert.equal(messages.some(x=>x.event==='switchToProfile'),false,'no unsolicited profile switch');
+   event('keyDown','auto',{function:'context_switch'});
+   await until(()=>messages.some(x=>x.event==='switchToProfile'&&x.payload.page===1&&x.payload.profile==='profiles/SC-Context-Test-2'&&x.device==='test-device'));
+   event('willDisappear','auto',{});
+   event('willAppear','test-auto',{function:'context_switch',testPage:1});
+   emitter.write(grpcFrame(actorFrame(3,0)));
+   await new Promise(r=>setTimeout(r,200));emitter.write(grpcFrame(actorFrame(3,1)));
+   await new Promise(r=>setTimeout(r,1000));
+   assert.equal(messages.filter(x=>x.event==='switchToProfile').length,1,'no transient seated switch');
+   emitter.write(grpcFrame(actorFrame(1)));
+   await until(()=>messages.some(x=>x.event==='switchToProfile'&&x.payload.page===0));
+   event('willDisappear','test-auto',{});event('willAppear','foot-auto',{function:'context_switch',testPage:0});
+   event('keyDown','foot-auto',{function:'context_switch',testPage:0});
+   emitter.write(grpcFrame(actorFrame(3,1)));await new Promise(r=>setTimeout(r,1300));
+   assert.equal(messages.filter(x=>x.event==='switchToProfile').length,2,'pause suppresses automatic routing');
    assert.ok(calls.every(x=>x.endsWith('/TelemetryStream')),'NO 5.0 TriggerGameAction calls on LIVE');
    assert.equal(output.includes('uncaughtException'),false);
  }finally{

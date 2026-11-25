@@ -47,6 +47,18 @@ export const FUNCTION_META = Object.freeze({
   gsafe_boost: {"label":"G-Safe disabled by boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
   context: {"label":"Current gameplay context","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},
   ship_identity: {"label":"Current ship","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},
+  context_switch: {"label":"Auto context test profile","group":"Context","hotkey":"","on":"ARMED","off":"PAUSED","displayOnly":true},
+  metric: {"label":"Numeric telemetry display","group":"Instruments","hotkey":"","on":"LIVE","off":"NO DATA","displayOnly":true},
+  annunciator: {"label":"Ship warning indicator","group":"Instruments","hotkey":"","on":"LIVE","off":"NO DATA","displayOnly":true},
+  staggered_fire: {"label":"Staggered fire","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  gimbals_locked: {"label":"Gimbals locked","group":"Weapons","hotkey":"","on":"LOCKED","off":"UNLOCKED"},
+  precision_lines: {"label":"Precision lines","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  magnified_ui: {"label":"Magnified weapons UI","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  lag_pips: {"label":"Lag pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  single_pips: {"label":"Single pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  fading_pips: {"label":"Fading pips","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  convergence: {"label":"Fallback convergence distance","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
+  turret_light: {"label":"Turret light amplification","group":"Weapons","hotkey":"","on":"ON","off":"OFF"},
   power_emitters:{ label: 'Shield emitters (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
 });
 

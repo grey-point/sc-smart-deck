@@ -60,8 +60,8 @@ export function inspectSection(schema,name,buffer){
   for(const [id,f] of Object.entries(definition)){if(privateField.test(f.name))continue;const key=prefix+'.'+f.name,entries=wire.get(Number(id))||[],e=entries[0];
    if(schema.messages[f.type]){if(f.label==='repeated'){out.push({path:key,value:entries.length,presence:entries.length?'present':'absent'});continue;}if(e?.wire===2)walk(f.type,e.value,key,depth+1);else out.push({path:key,value:null,presence:'absent message'});continue;}
    if(f.label==='repeated')continue;let value=null,presence=e?'wire':f.label==='optional'?'absent optional':'default';
-   if(f.type==='string'){if(!['name','class_name','manufacturer','preset_name'].includes(f.name))continue;value=e?.wire===2?safeText(e.value.toString('utf8')):'';}
-   else if(f.type==='float'||f.type==='double'){value=e?.wire===(f.type==='float'?5:1)?(f.type==='float'?e.value.readFloatLE(0):e.value.readDoubleLE(0)):f.label==='optional'?null:0;if(!Number.isFinite(value))value=null;}
+   if(f.type==='string'){if(!['name','class_name','manufacturer','preset_name'].includes(f.name))continue;value=e?.wire===2?safeText(e.value.toString('utf8')):'';if(key==='vehicle.state.name')value=value.replace(/_\d{6,}$/,'');}
+   else if(f.type==='float'||f.type==='double'){value=e?.wire===(f.type==='float'?5:1)?(f.type==='float'?e.value.readFloatLE(0):e.value.readDoubleLE(0)):f.label==='optional'?null:0;if(!Number.isFinite(value)||Math.abs(value)>=1e30){value=null;presence='invalid sentinel';}}
    else if(f.type==='bool'||schema.enums[f.type]||/^(u?int|sint)/.test(f.type)){const n=e?.wire===0?Number(e.value):f.label==='optional'?null:0;value=n===null?null:f.type==='bool'?Boolean(n):schema.enums[f.type]?.[n]??n;}
    else continue;
    out.push({path:key,value,presence});
