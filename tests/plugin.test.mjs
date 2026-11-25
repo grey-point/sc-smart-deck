@@ -82,6 +82,14 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    emitter.write(grpcFrame(gearFrame(1)));
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='gear'&&x.payload.image===expectedUp));
    assert.equal(messages.some(x=>x.event==='showOk'),false,'confirmed state changes are silent');
+   // The supplied CPLD artwork is illuminated when coupling is active.
+   const coupledFrame = active => m(3,m(2,m(8,Buffer.concat([m(1,v(2,1)),m(2,m(1,active ? Buffer.concat([v(1,1),v(2,1)]) : Buffer.alloc(0)))]))));
+   const artwork = name => 'data:image/png;base64,'+fs.readFileSync(path.join(root,'com.jbj.sc-smart-deck.sdPlugin','imgs',name+'.png')).toString('base64');
+   emitter.write(grpcFrame(coupledFrame(true)));
+   event('willAppear','coupling',{function:'decoupled'});
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='coupling'&&x.payload.image===artwork('decoupled-on')));
+   emitter.write(grpcFrame(coupledFrame(false)));
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='coupling'&&x.payload.image===artwork('decoupled-off')));
    event('willAppear','doors',{function:'doors_closed'});
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='doors'));
    event('keyDown','doors',{function:'doors_closed'});
