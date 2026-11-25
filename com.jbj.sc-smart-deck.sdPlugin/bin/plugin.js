@@ -127,8 +127,10 @@ function switchPage(context,key,page){const profile=profileForDevice(devices.get
 function checkRoutes(){
  const page=targetPage(telemetry?.context());if(page===null)return;
  for(const [context,key] of keys){if(keyFunction(key)!=='context_switch'||!Number.isInteger(key.settings.testPage))continue;
-  const r=routing.get(key.device);if(!r?.armed||key.settings.testPage===page||Date.now()-r.lastRequest<2000)continue;
-  if(switchPage(context,key,page))r.lastRequest=Date.now();
+  const r=routing.get(key.device);if(!r?.armed)continue;
+  if(key.settings.testPage===page){r.lastTarget=null;continue;}
+  if(r.lastTarget===page||Date.now()-r.lastRequest<1000)continue;
+  if(switchPage(context,key,page)){r.lastRequest=Date.now();r.lastTarget=page;}
  }
 }
 function renderKey(key,state){
@@ -168,7 +170,7 @@ async function onPress(context) {
     const existing=routing.get(key.device);if(!profileForDevice(devices.get(key.device))){log('Auto test profile unsupported for this device');send('showAlert',context);return;}
     if(Number.isInteger(key.settings.testPage)&&existing?.armed){routing.set(key.device,{armed:false,lastRequest:0});refresh();return;}
     const page=targetPage(telemetry?.context());if(page===null){send('showAlert',context);return;}
-    routing.set(key.device,{armed:true,lastRequest:Date.now()});if(key.settings.testPage!==page)switchPage(context,key,page);refresh();return;
+    routing.set(key.device,{armed:true,lastRequest:Date.now(),lastTarget:key.settings.testPage===page?null:page});if(key.settings.testPage!==page)switchPage(context,key,page);refresh();return;
   }
   if (key.settings.pressMode === 'display' || FUNCTION_META[keyFunction(key)].displayOnly) return;
   const id=keyFunction(key);

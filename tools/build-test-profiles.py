@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]/"com.jbj.sc-smart-deck.sdPlugin"/"profiles"
 ROOT.mkdir(exist_ok=True)
 ALPHABET="0123456789ABCDEFGHIJKLMNOPQRSTUV"
-def uid(s): return str(uuid.uuid5(uuid.NAMESPACE_URL,"sc-smart-deck-context-v1/"+s))
+def uid(s): return str(uuid.UUID(bytes=uuid.uuid5(uuid.NAMESPACE_URL,"sc-smart-deck-context-v1/"+s).bytes,version=4))
 def folder(s):
     h=s.replace("-","")+"000"
     parts=[]
