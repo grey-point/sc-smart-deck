@@ -90,6 +90,10 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='coupling'&&x.payload.image===artwork('decoupled-on')));
    emitter.write(grpcFrame(coupledFrame(false)));
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='coupling'&&x.payload.image===artwork('decoupled-off')));
+   event('willAppear','master',{function:'master_nav'});
+   await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='master'&&x.payload.image.startsWith('data:image/svg+xml,')&&decodeURIComponent(x.payload.image).includes('NO DATA')));
+   event('keyDown','master',{function:'master_nav'});
+   await until(()=>fs.readFileSync(log,'utf8').includes('B|550\n'));
    event('willAppear','doors',{function:'doors_closed'});
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='doors'));
    event('keyDown','doors',{function:'doors_closed'});

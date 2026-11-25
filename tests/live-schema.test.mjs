@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {BASELINE,inspectSection,schemaCapabilities,readInstalledSchema} from '../com.jbj.sc-smart-deck.sdPlugin/bin/live-schema.js';
+import {shipIdentity,actorContext,recommendedContext} from '../com.jbj.sc-smart-deck.sdPlugin/bin/state.js';
+import {encodeString,encodeVarint} from '../com.jbj.sc-smart-deck.sdPlugin/bin/proto.js';
+const v=(f,n)=>Buffer.concat([encodeVarint(f*8),encodeVarint(n)]);
+const m=(f,b)=>Buffer.concat([encodeVarint(f*8+2),encodeVarint(b.length),b]);
+test('LIVE reference vs later schema, optional presence and context/ship freshness',()=>{
+ assert.deepEqual(schemaCapabilities(BASELINE),{masterMode:false,transformation:true,doors:true});
+ const frame=m(2,Buffer.concat([encodeString(1,'Scorpius'),encodeString(2,'RSI_Scorpius'),v(4,1),m(8,m(1,v(2,3)))]));
+ const pilot=m(2,Buffer.concat([v(1,3),v(2,1)]));
+ assert.equal(actorContext(pilot),'pilot');assert.equal(recommendedContext(actorContext(pilot)),'Flight');
+ assert.equal(shipIdentity(frame,pilot).key,'RSI_Scorpius');assert.equal(shipIdentity(frame,m(2,v(1,1))),null);assert.equal(shipIdentity(frame,undefined),null);
+ const rows=inspectSection(BASELINE,'vehicle',frame);
+ assert.equal(rows.find(x=>x.path==='vehicle.state.flight.state.transformation').presence,'absent optional');
+ assert.equal(rows.find(x=>x.path==='vehicle.state.lights_enabled').value,false);
+ assert.equal(rows.find(x=>x.path==='vehicle.state.doors').presence,'absent message');
+ assert.ok(!inspectSection(BASELINE,'actor',m(2,v(4,999))).some(x=>x.path.includes('uec_balance')));
+});
+test('installed schema inspection rejects PTU and unrelated paths',async()=>{await assert.rejects(readInstalledSchema('C:/PTU/Bin64/StarCitizen.exe'),/LIVE/);});

@@ -34,7 +34,8 @@ test('SCM, NAV, unknown reserved enum, and player contexts',()=>{
   assert.equal(actorContext(actor(2)),'eva');
   assert.equal(actorContext(actor(3,1)),'pilot');
   assert.equal(actorContext(actor(3,2)),'gunner');
-  assert.equal(actorContext(actor(3,3)),'seated');
+  assert.equal(actorContext(actor(3,3)),'crew');
+  assert.equal(actorContext(actor(3,0)),'seated');
 });
 
 test('IFCS: availability and inverted coupled mode',()=>{
@@ -49,7 +50,11 @@ test('IFCS: availability and inverted coupled mode',()=>{
   assert.equal(readState('esp',vehicle(settings(2,1,1)),seated),'on');
   assert.equal(readState('proximity',vehicle(settings(8,1,1)),seated),'on');
   assert.equal(readState('cruise',vehicle(settings(5,1,1)),seated),'on');
-  assert.equal(readState('cruise',vehicle(m(8,m(2,Buffer.alloc(0)))),seated),'off');
+  assert.equal(readState('cruise',vehicle(m(8,m(2,Buffer.alloc(0)))),seated),'unavailable');
+  assert.equal(readState('cruise',vehicle(settings(5,0,0)),seated),'off');
+  assert.equal(readState('gsafe',vehicle(settings(4,0,0)),seated),'off');
+  assert.equal(readState('speed_limiter',vehicle(settings(7,0,1)),seated),'on');
+  assert.equal(readState('speed_limiter',vehicle(settings(7,0,0)),seated),'off');
 });
 
 test('port locks are not falsely interpreted as separate door locks',()=>{
@@ -83,7 +88,7 @@ test('defaults preserve actual user profile controls',()=>{
   assert.equal(defaultHotkey('port_locks'),"Alt+'");
   assert.equal(defaultHotkey('power_shields'),'O');
   assert.equal(defaultHotkey('power_coolers'),'');
-  assert.equal(Object.keys(FUNCTION_META).length,24);
+  assert.equal(Object.keys(FUNCTION_META).length,39);
 });
 
 test('protobuf decoder retains chunked frames',()=>{
