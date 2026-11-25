@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.2)
+# SC Smart Deck (v0.2.3)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -92,3 +92,8 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 - Diagnostics include all 24 interpreted states, selected control and image override status, bounded numeric wire layout, and the last 16 distinct SCM/NAV, wing and coupling observations. No player identity, position, or raw bytes are included.
 - SCM/NAV and wings retain their schema-defined enums. Hardware validation and raw LIVE observations remain required before changing these mappings.
 - Moving artwork takes precedence over custom UNKNOWN artwork so transition indication is preserved.
+
+## LIVE v0.2.3
+
+- Correct the bundled CPLD icon polarity: highlighted when actually coupled, unhighlighted when decoupled. The v0.2.2 decoder is unchanged. Custom ON/OFF images continue to correspond to internal decoupled/coupled states respectively.
+- Hardware diagnostic on 4.10.3 LIVE, Aurora: both coupling states confirmed (present empty submessage versus active=1/enabled=1). Master-mode field 12 and transformation field 4 are absent in the sampled vehicle/flight-state messages; the history records no change in either expected field. Doors message also absent in the final snapshot. Do not infer state from hotkeys or shield/weapon power. Keep these controls keyboard-capable and neutral until independently supported.

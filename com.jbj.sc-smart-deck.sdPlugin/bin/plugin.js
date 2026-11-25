@@ -25,7 +25,8 @@ const imagePaths = Object.freeze({
   vtol: { on: 'vtol-on', off: 'vtol-off' },
   transform: { on:'transform-on', off:'transform-off' },
   master_nav: { on:'master_nav-on', off:'master_nav-off' },
-  decoupled: { on:'decoupled-on', off:'decoupled-off' },
+  // Internal ON means decoupled; the supplied CPLD icon is highlighted when coupled.
+  decoupled: { on:'decoupled-off', off:'decoupled-on' },
   gsafe: { on:'gsafe-on', off:'gsafe-off' },
   esp: { on:'esp-on', off:'esp-off' },
   cruise: { on:'cruise-on', off:'cruise-off' },
@@ -88,7 +89,7 @@ function configuredHotkey(key) {
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.2', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.3', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
