@@ -88,7 +88,7 @@ test('defaults preserve actual user profile controls',()=>{
   assert.equal(defaultHotkey('port_locks'),"Alt+'");
   assert.equal(defaultHotkey('power_shields'),'O');
   assert.equal(defaultHotkey('power_coolers'),'');
-  assert.equal(Object.keys(FUNCTION_META).length,39);
+  assert.equal(Object.keys(FUNCTION_META).length,51);
 });
 
 test('protobuf decoder retains chunked frames',()=>{

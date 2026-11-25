@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.4)
+# SC Smart Deck (v0.2.5)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -105,3 +105,10 @@ Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnos
 - Current context and ship/class are shown in every inspector; current ship artwork overrides are per key and class. Crew role is CREW, not confirmed passenger. No automatic switching into the original profile (SDK restriction).
 - Explorer decodes named fields from vehicle/actor/weapons/turret/events/force feedback; excludes balance and other personal fields. LIVE reference distinguishes 5.0-only fields. Optional read-only on-disk LIVE executable inspection validates descriptors and runtime mapping; a mismatch uses the reference and reports an error rather than guessing. The scanner is opt-in and not tested against a real Windows game executable. No game process access or game-control RPC.
 - Temporary neutral SVG artwork for new functions; existing validated artwork unchanged. Physical tests required.
+
+## LIVE v0.2.5
+
+- 750 ms stable context, immediate unknown on stale actor. Disposable 5-page profiles for standard, Mini, XL, Plus and Neo; press Auto context test profile to opt in. On a test page press AUTO CONTEXT to pause/resume; leave via normal profile selector. Only visible test controllers can initiate automatic navigation. Profiles are generated at build; actual import and navigation require physical testing. No original profile mutation.
+- Numeric telemetry display with selectable fuel, boost, speed, altitude, actor vitals and countermeasure counts. Threshold warnings configurable per key; heading explicitly raw. Reject float sentinel and absent optional messages; units beyond logged ratios are provisional.
+- Weapon settings and turret light indicators are display-only until user assigns hotkeys. Ship annunciators show actual enum status. No combat automation. No new game RPC.
+- Human-readable ship labels prefer class name. Installed schema cache fingerprint uses path, size and modification time, rechecks every minute and requires reinspection after patch; not a cryptographic integrity check. Compact diagnostics delta encode history, full report remains available.

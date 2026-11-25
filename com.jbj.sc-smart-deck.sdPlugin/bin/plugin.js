@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {METRICS,WARNINGS,thresholdStatus,targetPage,profileForDevice} from './features.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GameTelemetry } from './game.js';
@@ -9,6 +10,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const actionId = 'com.jbj.sc-smart-deck.ship-toggle';
 const testEndpoint = process.env.NODE_ENV === 'test' && /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.SC_SMART_DECK_TEST_ENDPOINT || '') ? process.env.SC_SMART_DECK_TEST_ENDPOINT : undefined;
 const args = Object.fromEntries(process.argv.slice(2).filter((_, i) => i % 2 === 0).map((name, i) => [name, process.argv[i * 2 + 3]]));
+const devices=new Map();
+try{for(const d of JSON.parse(args['-info']||'{}').devices||[])devices.set(d.id,d.type);}catch{}
+const routing=new Map();
 const port = Number(args['-port']);
 const uuid = args['-pluginUUID'];
 const registerEvent = args['-registerEvent'];
@@ -40,7 +44,7 @@ const imagePaths = Object.freeze({
 });
 // Temporary neutral artwork. Does not assert the current state of an unsupported control.
 const staticLabels={master_nav:['SCM / NAV','TOGGLE'],transform:['WING','TOGGLE'],doors_closed:['OPEN / CLOSE','DOORS'],doors_locked:['LOCK / UNLOCK','DOORS'],port_locks:['LOCK / UNLOCK','PORTS']};
-const shortLabels={speed_limiter:'SPEED LIMIT',gravity_comp:'GRAV COMP',landing_proximity:'LAND PROX',stability:'STABILITY',ifcs_core:'IFCS CORE',wind_comp:'WIND COMP',command_behaviour:'CMD BEHAV',spacebrake_boost:'BRAKE BOOST',hud_scm:'SCM HUD',hud_nav:'NAV HUD',hud_labels:'HUD LABELS',course_prediction:'COURSE PRED',gsafe_boost:'GSAFE BOOST',proximity:'PROX ASSIST',advanced_hud:'ADV HUD',night_vision:'FLIGHT LIGHT',power_coolers:'COOLERS',power_life:'LIFE SUPPORT',power_gravity:'GRAVITY',power_sensors:'SENSORS',power_emitters:'SHIELD EMIT'};
+const shortLabels={staggered_fire:'STAGGER',gimbals_locked:'GIMBAL LOCK',precision_lines:'PRECISION',magnified_ui:'MAGNIFY',lag_pips:'LAG PIPS',single_pips:'SINGLE PIPS',fading_pips:'FADING PIPS',convergence:'CONVERGE',turret_light:'TURRET LIGHT',speed_limiter:'SPEED LIMIT',gravity_comp:'GRAV COMP',landing_proximity:'LAND PROX',stability:'STABILITY',ifcs_core:'IFCS CORE',wind_comp:'WIND COMP',command_behaviour:'CMD BEHAV',spacebrake_boost:'BRAKE BOOST',hud_scm:'SCM HUD',hud_nav:'NAV HUD',hud_labels:'HUD LABELS',course_prediction:'COURSE PRED',gsafe_boost:'GSAFE BOOST',proximity:'PROX ASSIST',advanced_hud:'ADV HUD',night_vision:'FLIGHT LIGHT',power_coolers:'COOLERS',power_life:'LIFE SUPPORT',power_gravity:'GRAVITY',power_sensors:'SENSORS',power_emitters:'SHIELD EMIT'};
 const escapeXml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
 function labelImage(lines,footer='',highlight=false){
  const linesSafe=lines.slice(0,3).map(x=>String(x).slice(0,32));
@@ -67,7 +71,7 @@ function validImage(x) {
 function imageFor(id, state, settings, gameContext, ship) {
   settings=scopedSettings(settings,ship);
   if(id==='context')return labelImage([String(gameContext||'unknown').toUpperCase()],'CONTEXT');
-  if(id==='ship_identity'){const label=ship?.name||ship?.className||'NO SHIP';const words=label.toUpperCase().split(/\s+/);const lines=[];for(const word of words){if(lines.length&&lines.at(-1).length+word.length<15)lines[lines.length-1]+=' '+word;else lines.push(word);}return labelImage(lines,'SHIP');}
+  if(id==='ship_identity'){const label=ship?.displayName||ship?.name||ship?.className||'NO SHIP';const words=label.toUpperCase().split(/\s+/);const lines=[];for(const word of words){if(lines.length&&lines.at(-1).length+word.length<15)lines[lines.length-1]+=' '+word;else lines.push(word);}return labelImage(lines,'SHIP');}
   if(state==='unavailable'&&staticLabels[id]) {
     if(validImage(settings.imageStatic))return settings.imageStatic;
     if(validImage(settings.imageUnknown))return settings.imageUnknown;
@@ -114,9 +118,25 @@ function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
     defaultArtwork:Object.fromEntries(['on','off','unknown','unavailable'].map(state=>[state,imageFor(keyFunction(key),state,{},telemetry?.context(),telemetry?.ship())])),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.4', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.5', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
+}
+function routeStatus(key){const r=routing.get(key.device);return {armed:!!r?.armed, supported:!!profileForDevice(devices.get(key.device)), currentPage:key.settings.testPage??null, target:targetPage(telemetry?.context())};}
+function switchPage(context,key,page){const profile=profileForDevice(devices.get(key.device));if(!profile||page===null||!key.device||socket?.readyState!==WebSocket.OPEN)return false;socket.send(JSON.stringify({event:'switchToProfile',context,device:key.device,payload:{profile,page}}));return true;}
+function checkRoutes(){
+ const page=targetPage(telemetry?.context());if(page===null)return;
+ for(const [context,key] of keys){if(keyFunction(key)!=='context_switch'||!Number.isInteger(key.settings.testPage))continue;
+  const r=routing.get(key.device);if(!r?.armed||key.settings.testPage===page||Date.now()-r.lastRequest<2000)continue;
+  if(switchPage(context,key,page))r.lastRequest=Date.now();
+ }
+}
+function renderKey(key,state){
+ const id=keyFunction(key),settings=key.settings;
+ if(id==='context_switch'){const r=routeStatus(key);return labelImage(['AUTO CONTEXT'],r.armed?'ARMED':'PAUSED',r.armed);}
+ if(id==='metric'){const m=METRICS[settings.metric]||METRICS.hydrogen;const value=telemetry?.metric(Object.hasOwn(METRICS,settings.metric)?settings.metric:'hydrogen')??null;return labelImage([m.label,value===null?'--':value.toFixed(m.digits)+(m.unit==='%'?'%':'')],value===null?'NO DATA':thresholdStatus(value,settings)?'WARNING':m.unit==='%'?'':m.unit,thresholdStatus(value,settings));}
+ if(id==='annunciator'){const warning=Object.hasOwn(WARNINGS,settings.warning)?settings.warning:'misl';const value=telemetry?.warning(warning);return labelImage([WARNINGS[warning],value||'--'],value?'':'NO DATA',!!value&&/MINOR|MAJOR/.test(value));}
+ return imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());
 }
 function refresh() {
   for (const [context,key] of keys) {
@@ -130,12 +150,13 @@ function refresh() {
         log(`No fresh state confirmation for ${keyFunction(key)} after keypress`);
       }
     }
-    const image=imageFor(keyFunction(key),state,key.settings,telemetry?.context(),telemetry?.ship());
+    const image=renderKey(key,state);
     if (image !== key.lastImage) {
       key.lastImage=image;
       send('setImage',context,{image,target:0});
     }
   }
+  checkRoutes();
 }
 async function onPress(context) {
   const key=keys.get(context);
@@ -143,6 +164,12 @@ async function onPress(context) {
   const now=Date.now();
   if (now-key.lastPress < 300) return;
   key.lastPress=now;
+  if(keyFunction(key)==='context_switch'){
+    const existing=routing.get(key.device);if(!profileForDevice(devices.get(key.device))){log('Auto test profile unsupported for this device');send('showAlert',context);return;}
+    if(Number.isInteger(key.settings.testPage)&&existing?.armed){routing.set(key.device,{armed:false,lastRequest:0});refresh();return;}
+    const page=targetPage(telemetry?.context());if(page===null){send('showAlert',context);return;}
+    routing.set(key.device,{armed:true,lastRequest:Date.now()});if(key.settings.testPage!==page)switchPage(context,key,page);refresh();return;
+  }
   if (key.settings.pressMode === 'display' || FUNCTION_META[keyFunction(key)].displayOnly) return;
   const id=keyFunction(key);
   const shortcut=configuredHotkey(key);
@@ -174,14 +201,16 @@ async function onPress(context) {
 }
 function onEvent(event) {
   const context=event.context;
+  if(event.event==='deviceDidConnect'){devices.set(event.device,event.deviceInfo?.type);return;}
+  if(event.event==='deviceDidDisconnect'){devices.delete(event.device);routing.delete(event.device);return;}
   if (event.action && event.action !== actionId) return;
   switch (event.event) {
     case 'willAppear':
-      keys.set(context,{settings:event.payload?.settings||{},lastImage:null,pending:null,busy:false,lastPress:0});
+      keys.set(context,{device:event.device,settings:event.payload?.settings||{},lastImage:null,pending:null,busy:false,lastPress:0});
       send('setTitle',context,{title:'',target:0});
       refresh();
       break;
-    case 'willDisappear': keys.delete(context); break;
+    case 'willDisappear': {const key=keys.get(context);keys.delete(context);if(key&&keyFunction(key)==='context_switch'&&!Number.isInteger(key.settings.testPage)&&routing.get(key.device)?.armed&&Date.now()-routing.get(key.device).lastRequest>2000)routing.delete(key.device);break;}
     case 'didReceiveSettings': {
       const key=keys.get(context);
       if (key) { key.settings=event.payload?.settings||{}; key.lastImage=null; key.pending=null;refresh();reportStatus(context,key); }

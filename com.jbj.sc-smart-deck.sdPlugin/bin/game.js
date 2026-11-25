@@ -1,4 +1,6 @@
 import http2 from 'node:http2';
+import {StableContext,humanShipName,METRICS,numericReading,annunciatorReading,WEAPON_FIELDS,weaponState} from './features.js';
+import {SchemaCache} from './schema-cache.js';
 import { GrpcDecoder, grpcFrame, nested, numberAt, fields } from './proto.js';
 import { readState, FUNCTION_META, actorContext, shipIdentity, recommendedContext } from './state.js';
 
@@ -23,6 +25,10 @@ export class GameTelemetry {
     this.schema=BASELINE;
     this.schemaStatus='Reference schema; installed executable not inspected';
     this.schemaBusy=false;
+    this.contextFilter=new StableContext();
+    this.schemaCache=new SchemaCache();
+    this.schemaCheckAt=0;
+    if(process.env.NODE_ENV!=='test')void this.restoreSchema();
     this.history = [];
     this.lastSample = null;
     this.active = true;
@@ -39,17 +45,28 @@ export class GameTelemetry {
     return value && Date.now() - value.at < FRESH_MS ? value.bytes : undefined;
   }
 
-  context(){return actorContext(this.section('actor'));}
-  ship(){return shipIdentity(this.section('vehicle'),this.section('actor'));}
+  rawContext(){return actorContext(this.section('actor'));}
+  context(){return this.contextFilter.update(this.rawContext());}
+  ship(){const ship=shipIdentity(this.section('vehicle'),this.section('actor'));return ship?{...ship,displayName:humanShipName(ship),name:humanShipName(ship)}:null;}
+  metric(id){const m=METRICS[id];if(!m)return null;if(m.section!=='actor'&&!['pilot','gunner','crew','seated'].includes(this.rawContext()))return null;return numericReading(id,this.section(m.section));}
+  warning(id){return this.ship()?annunciatorReading(id,this.section('vehicle')):null;}
   state(id) {
     if(id==='context')return this.context()==='unknown'?'unknown':'on';
     if(id==='ship_identity')return this.ship()?'on':'unknown';
+    if(Object.hasOwn(WEAPON_FIELDS,id))return ['pilot','gunner'].includes(this.rawContext())?weaponState(id,this.section('weapons')):'unknown';
+    if(id==='turret_light'){const b=this.section('turret');return this.rawContext()==='gunner'&&b?numberAt(b,1,0)===1?'on':'off':'unknown';}
     return readState(id, this.section('vehicle'), this.section('actor'));
+  }
+  async restoreSchema(){
+    if(this.schemaBusy)return;
+    this.schemaBusy=true;
+    try{const cached=await this.schemaCache.restore();if(cached){this.schema=cached;this.schemaStatus='Installed LIVE schema restored from cache';}}
+    catch{}finally{this.schemaBusy=false;this.onUpdate();}
   }
   async inspectInstalled(exe){
     if(this.schemaBusy)return;
     this.schemaBusy=true;this.schemaStatus='Inspecting installed LIVE schema';
-    try{this.schema=await readInstalledSchema(exe);this.schemaStatus='Installed LIVE schema validated against runtime field mappings';}
+    try{this.schema=await this.schemaCache.inspect(exe);this.schemaStatus='Installed LIVE schema validated against runtime field mappings';}
     catch(e){this.schema=BASELINE;this.schemaStatus='Installed schema not loaded: '+(e.code?'File access failed ('+e.code+')':String(e.message).replace(/[\r\n]/g,' ').slice(0,180));}
     finally{this.schemaBusy=false;this.onUpdate();}
   }
@@ -94,7 +111,7 @@ export class GameTelemetry {
       states: Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),
       wireLayout: { vehicle: layout(vehicle), flight: layout(nested(vehicle,8)), flightState: layout(flightState), flightSettings: layout(settings), coupled: layout(coupled), masterMode: layout(master), doors: layout(doors), power: layout(power) },
       recentChanges: this.history.slice(),
-      context: this.context(), recommendedContext: recommendedContext(this.context()), ship: this.ship(),
+      rawContext:this.rawContext(), context: this.context(), recommendedContext: recommendedContext(this.context()), ship: this.ship(),
       actorCrewRoleRaw: numeric(actorState,2),
       schema: {source:this.schema.source,status:this.schemaStatus,busy:this.schemaBusy,capabilities:schemaCapabilities(this.schema)},
       explorer: ['vehicle','actor','weapons','turret','events','force_feedback'].flatMap(name=>inspectSection(this.schema,name,this.section(name))),
@@ -108,17 +125,18 @@ export class GameTelemetry {
     const coupled = nested(vehicle, 8, 2, 1);
     const master = nested(vehicle, 12);
     const raw = (b,f) => numberAt(b,f) ?? null;
-    const sample = { context:this.context(), ship:this.ship()?.key??null, states:Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])), masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
+    const sample = { rawContext:this.rawContext(), context:this.context(), ship:this.ship()?.key??null, states:Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])), masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
       transformRaw: raw(flight,4), transformState: this.state('transform'),
       coupledPresent: !!coupled, coupledEnabled: raw(coupled,1), coupledActive: raw(coupled,2), decoupledState: this.state('decoupled') };
     const signature = JSON.stringify(sample);
     if (signature === this.lastSample) return;
     this.lastSample = signature;
     this.history.push({ at: new Date().toISOString(), ...sample });
-    if (this.history.length > 16) this.history.shift();
+    if (this.history.length > 32) this.history.shift();
   }
 
   checkFreshness() {
+    if(Date.now()-this.schemaCheckAt>60000&&!this.schemaBusy&&this.schemaCache.current){this.schemaCheckAt=Date.now();void this.schemaCache.isCurrent().then(ok=>{if(!ok){this.schema=BASELINE;this.schemaStatus='LIVE executable changed; inspect installed protocol again';this.schemaCache.current=null;this.onUpdate();}}).catch(()=>{});}
     this.recordDiagnosticChange();
     this.onUpdate();
     if (this.session && Date.now() - this.lastFrameAt > SILENCE_MS) this.restart();
