@@ -1,8 +1,12 @@
-name: Test and package
+name: Validate and package LIVE plugin
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,23 +15,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Generate isolated context test profiles
-        run: npm run profiles
-      - name: Run local protocol tests
-        run: npm test
-      - name: Check JavaScript syntax
-        run: npm run check
-      - name: Validate plugin manifest
-        run: npm run validate
-      - name: Package for Stream Deck
-        run: npm run pack
-      - name: Name installer archive
-        id: version
-        run: |
-          version=$(node -p "require('./package.json').version")
-          echo "archive=SC-Smart-Deck-v${version}-LIVE" >> "$GITHUB_OUTPUT"
-      - name: Upload plugin installer
-        uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: ${{ steps.version.outputs.archive }}
-          path: dist/*.streamDeckPlugin
+          python-version: '3.12'
+      - name: Check imported baseline and runtime
+        run: node tests/live-baseline-smoke.mjs
+      - name: Validate and package exact sources
+        run: python tools/package_live.py
+      - name: Verify repeatability
+        run: |
+          python tools/package_live.py --out /tmp/second
+          cmp dist/*.zip /tmp/second/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SC-Smart-Deck-LIVE
+          path: dist/*
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SC-Smart-Deck-LIVE
+          path: dist
+      - name: Verify tag and publish explicit tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python -c "import json; print('.'.join(json.load(open('com.jbj.sc-smart-deck.sdPlugin/manifest.json'))['Version'].split('.')[:3]))")
+          test "$GITHUB_REF_NAME" = "v$version"
+          cd dist && sha256sum -c *.sha256 && cd ..
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "SC Smart Deck $version LIVE" --generate-notes
