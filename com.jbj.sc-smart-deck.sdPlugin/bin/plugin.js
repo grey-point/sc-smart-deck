@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {readArtworkFile,artworkChunks} from './artwork-file.js';
 import {CONTROLS,controlId,normalizeSettings} from './catalog.js';
 import {METRICS,WARNINGS,thresholdStatus,targetPage,profileForDevice} from './features.js';
 import path from 'node:path';
@@ -116,11 +117,19 @@ function configuredHotkey(key) {
   // Explicit blank means disabled; undefined means use the mapped default from the exported profile.
   return typeof key.settings.hotkey === 'string' ? key.settings.hotkey : defaultHotkey(keyFunction(key));
 }
+const artworkBusy=new Set();
+async function serveArtwork(context,payload){
+ const id=payload.id;if(typeof id!=='string'||!/^art-[0-9]+-[0-9]+$/.test(id))return;
+ if(artworkBusy.has(context)){send('sendToPropertyInspector',context,{event:'artworkFile',id,error:'Another image is being read. Try again.'});return;}
+ artworkBusy.add(context);try{const {bytes,mime}=await readArtworkFile(payload.path);const chunks=artworkChunks(bytes);for(let index=0;index<chunks.length;index++){if(!keys.has(context))break;send('sendToPropertyInspector',context,{event:'artworkFile',id,index,total:chunks.length,mime,data:chunks[index]});}}
+ catch(e){send('sendToPropertyInspector',context,{event:'artworkFile',id,error:String(e.message).slice(0,180)});}
+ finally{artworkBusy.delete(context);}
+}
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key), control:controlId(key.settings), preview:renderKey(key,stateFor(key)), reading:keyFunction(key)==='metric'?telemetry?.metric(key.settings.metric||'hydrogen')??null:keyFunction(key)==='annunciator'?telemetry?.warning(key.settings.warning||'misl')??null:null,
     defaultArtwork:Object.fromEntries(['on','off','unknown','unavailable'].map(state=>[state,imageFor(keyFunction(key),state,{},telemetry?.context(),telemetry?.ship())])),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.7', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.8', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
@@ -228,6 +237,7 @@ function onEvent(event) {
     case 'sendToPlugin': {
       const key=keys.get(context);
       if(key && event.payload?.request==='status')reportStatus(context,key);
+      if(key && event.payload?.request==='readArtworkFile')void serveArtwork(context,event.payload);
       if(key && event.payload?.request==='inspectLiveSchema' && typeof event.payload.path==='string')void telemetry?.inspectInstalled(event.payload.path).then(()=>reportStatus(context,key));
       break;
     }

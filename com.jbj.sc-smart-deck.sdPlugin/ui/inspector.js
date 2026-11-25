@@ -1,6 +1,10 @@
 (() => {
 'use strict';
-const readIcon=window.SC_IMAGE_IMPORT.importIcon;
+const {importIcon:readIcon,selectedPath}=window.SC_IMAGE_IMPORT;
+let artworkRequestId=0;
+const artworkRequests=new Map();
+function receiveArtwork(p){const req=artworkRequests.get(p.id);if(!req)return;const fail=message=>{clearTimeout(req.timer);artworkRequests.delete(p.id);req.reject(Error(message));};if(p.error){fail(p.error);return;}if(!Number.isInteger(p.total)||p.total<1||p.total>128||!Number.isInteger(p.index)||p.index<0||p.index>=p.total||typeof p.data!=='string'||p.data.length>132000){fail('Invalid image transfer. Try again.');return;}if(req.total!==undefined&&req.total!==p.total){fail('Image transfer changed. Try again.');return;}req.total=p.total;req.mime=p.mime;req.chunks.set(p.index,p.data);if(req.chunks.size===req.total){clearTimeout(req.timer);artworkRequests.delete(p.id);try{const parts=[];for(let i=0;i<req.total;i++){const b=atob(req.chunks.get(i));parts.push(Uint8Array.from(b,c=>c.charCodeAt(0)));}req.resolve(new Blob(parts,{type:req.mime}));}catch{req.reject(Error('Image transfer could not be decoded.'));}}}
+function requestArtwork(path){return new Promise((resolve,reject)=>{if(socket?.readyState!==WebSocket.OPEN){reject(Error('Stream Deck is disconnected.'));return;}const id='art-'+(++artworkRequestId)+'-'+Date.now();const timer=setTimeout(()=>{artworkRequests.delete(id);reject(Error('Reading the selected image timed out. Try again.'));},15000);artworkRequests.set(id,{resolve,reject,timer,chunks:new Map()});send('sendToPlugin',{request:'readArtworkFile',id,path});});}
 const {controls,groups}=window.SC_CATALOG;
 const action='com.jbj.sc-smart-deck.ship-toggle';
 const $=id=>document.getElementById(id);
@@ -69,8 +73,16 @@ function renderArt(){
   const row=document.createElement('div');row.className='art';const img=document.createElement('img');img.alt=title;img.src=a[field]||settings[field]||defaults[key]||'../imgs/unknown.png';const div=document.createElement('div'),strong=document.createElement('strong');strong.textContent=title;div.appendChild(strong);
   const buttons=document.createElement('div');buttons.className='row';const file=document.createElement('input');file.type='file';file.accept='.png,.jpg,.jpeg,.webp,.gif,.bmp,image/png,image/jpeg,image/webp,image/gif,image/bmp';
   const choose=document.createElement('button');choose.type='button';choose.textContent='Choose image';choose.addEventListener('click',()=>file.click());const reset=document.createElement('button');reset.type='button';reset.textContent=scope==='ship'?'Use default':'Reset';reset.disabled=!a[field];reset.addEventListener('click',()=>setArtwork(field,undefined));
-  file.addEventListener('change',async()=>{const fn=selected,targetScope=scope,targetShip=ship?.key;try{const f=file.files?.[0];if(!f)return;error('');choose.disabled=true;choose.textContent='Importing…';const data=await readIcon(f);if(fn!==selected||targetScope!==scope||(scope==='ship'&&targetShip!==ship?.key))throw Error('Selection changed. Choose the image again.');setArtwork(field,data);error('');}catch(e){error(e.message);}finally{file.value='';choose.disabled=false;choose.textContent='Choose image';}});
-  buttons.append(choose,reset,file);div.appendChild(buttons);const hint=document.createElement('small');hint.textContent=a[field]?'Custom':scope==='ship'&&settings[field]?'Inherited from all ships':'Bundled';div.appendChild(hint);row.append(img,div);return row;
+  const pathRow=document.createElement('div');pathRow.className='row';pathRow.hidden=true;const pathInput=document.createElement('input');pathInput.type='text';pathInput.placeholder='Paste full image path';const pathLoad=document.createElement('button');pathLoad.type='button';pathLoad.textContent='Load';pathRow.append(pathInput,pathLoad);
+  async function applyFile(path,f){const fn=selected,targetScope=scope,targetShip=ship?.key;try{error('');choose.disabled=true;choose.textContent='Importing…';pathLoad.disabled=true;
+    // Elgato's picker returns an encoded path with a zero-byte browser File. Read the actual disk file through the plugin.
+    const source=path?await requestArtwork(path):f;
+    if(!source?.size){pathRow.hidden=false;throw Error('Stream Deck did not provide image contents. In Explorer use Copy as path, then paste it below.');}
+    const data=await readIcon(source);if(fn!==selected||targetScope!==scope||(scope==='ship'&&targetShip!==ship?.key))throw Error('Selection changed. Choose the image again.');setArtwork(field,data);error('');
+   }catch(e){pathRow.hidden=false;error(e.message);}finally{file.value='';choose.disabled=false;choose.textContent='Choose image';pathLoad.disabled=false;}}
+  file.addEventListener('change',()=>{const f=file.files?.[0],path=selectedPath(file.value,f);if(path||f||file.value)void applyFile(path,f);});
+  pathLoad.addEventListener('click',()=>{const value=pathInput.value.trim().replace(/^"|"$/g,'');if(!/^[A-Za-z]:[\\/]/.test(value)){error('Paste the full local image path.');return;}void applyFile(value,null);});
+  buttons.append(choose,reset,file);div.append(buttons,pathRow);const hint=document.createElement('small');hint.textContent=a[field]?'Custom':scope==='ship'&&settings[field]?'Inherited from all ships':'Bundled';div.appendChild(hint);row.append(img,div);return row;
  }));
 }
 
@@ -91,7 +103,7 @@ function loadSettings(next){const sig=JSON.stringify(next);if(sig===settingsSign
 window.connectElgatoStreamDeckSocket=(port,uuid,event,info,actionInfo)=>{
  context=uuid;try{const v=JSON.parse(actionInfo||'{}');settings=v.payload?.settings||v.settings||{};}catch{settings={};}selected=directId(settings);settingsSignature=JSON.stringify(settings);populate();renderControl();
  socket=new WebSocket('ws://127.0.0.1:'+port);socket.addEventListener('open',()=>{socket.send(JSON.stringify({event,uuid}));send('getSettings');requestStatus();});
- socket.addEventListener('message',e=>{try{const msg=JSON.parse(e.data);if(msg.event==='didReceiveSettings')loadSettings(msg.payload?.settings||{});if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='status'){status=msg.payload;report=status.diagnostics||{};const old=ship?.key;ship=report.ship||null;if(scope==='ship'&&!ship)scope='global';updateLive();if(activeTab==='artwork'){if(old!==ship?.key)artSignature='';renderArt();}if(activeTab==='diagnostics')renderDiagnostics();}}catch(e){error(e.message);}});
+ socket.addEventListener('message',e=>{try{const msg=JSON.parse(e.data);if(msg.event==='didReceiveSettings')loadSettings(msg.payload?.settings||{});if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='artworkFile')receiveArtwork(msg.payload);if(msg.event==='sendToPropertyInspector'&&msg.payload?.event==='status'){status=msg.payload;report=status.diagnostics||{};const old=ship?.key;ship=report.ship||null;if(scope==='ship'&&!ship)scope='global';updateLive();if(activeTab==='artwork'){if(old!==ship?.key)artSignature='';renderArt();}if(activeTab==='diagnostics')renderDiagnostics();}}catch(e){error(e.message);}});
  socket.addEventListener('close',()=>{$('connection').textContent='Disconnected';$('connection').dataset.live='false';});
 };setInterval(requestStatus,1500);
 })();

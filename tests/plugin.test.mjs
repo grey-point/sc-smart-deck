@@ -129,6 +129,11 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    event('keyDown','health',{function:'metric_health'});event('keyDown','atmo',{function:'breathable'});
    emitter.write(grpcFrame(m(6,Buffer.concat([m(2,v(1,1)),actorVitals,m(3,Buffer.alloc(0))]))));
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='atmo'&&decodeURIComponent(x.payload.image).includes('DO NOT BREATHE')));
+   const artFile=path.join(root,'com.jbj.sc-smart-deck.sdPlugin/imgs','gear-down.png');
+   peer.write(encodeWs({event:'sendToPlugin',action:'com.jbj.sc-smart-deck.ship-toggle',context:'gear',payload:{request:'readArtworkFile',id:'art-1-1234',path:artFile}}));
+   await until(()=>messages.some(x=>x.event==='sendToPropertyInspector'&&x.context==='gear'&&x.payload.event==='artworkFile'&&x.payload.id==='art-1-1234'));
+   const imported=messages.filter(x=>x.payload?.event==='artworkFile'&&x.payload.id==='art-1-1234').sort((a,b)=>a.payload.index-b.payload.index);
+   assert.deepEqual(Buffer.concat(imported.map(x=>Buffer.from(x.payload.data,'base64'))),fs.readFileSync(artFile));
    assert.ok(calls.every(x=>x.endsWith('/TelemetryStream')),'NO 5.0 TriggerGameAction calls on LIVE');
    assert.equal(output.includes('uncaughtException'),false);
  }finally{

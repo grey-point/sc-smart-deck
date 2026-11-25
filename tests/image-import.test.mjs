@@ -22,3 +22,10 @@ test('convert a non-square input with centered aspect ratio and close bitmap',as
  const result=await importIcon(file,{loadImage:async()=>{throw Error('fallback');},createImageBitmap:async()=>({width:600,height:300,close:()=>{closed=true;}}),document:{createElement:()=>({getContext:()=>({drawImage:(...a)=>{args=a;}}),toDataURL:()=> 'data:image/png;base64,AAAA'})}});
  assert.deepEqual(args.slice(1),[0,72,288,144]);assert.equal(result,'data:image/png;base64,AAAA');assert.equal(closed,true);
 });
+
+test('Elgato encoded fakepath resolves even with a zero-length File object',()=>{
+ const {selectedPath}=globalThis.SC_IMAGE_IMPORT;
+ assert.equal(selectedPath('C:\\fakepath\\C%3A%5CUsers%5CExample%5CMy%20Icon.png',{size:0}),'C:\\Users\\Example\\My Icon.png');
+ assert.equal(selectedPath('C:\\fakepath\\icon.png',{size:0}),null);
+ assert.equal(selectedPath('C:\\Icons\\Gear.png',{}),'C:\\Icons\\Gear.png');
+});
