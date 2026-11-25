@@ -120,7 +120,7 @@ function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key), control:controlId(key.settings), preview:renderKey(key,stateFor(key)), reading:keyFunction(key)==='metric'?telemetry?.metric(key.settings.metric||'hydrogen')??null:keyFunction(key)==='annunciator'?telemetry?.warning(key.settings.warning||'misl')??null:null,
     defaultArtwork:Object.fromEntries(['on','off','unknown','unavailable'].map(state=>[state,imageFor(keyFunction(key),state,{},telemetry?.context(),telemetry?.ship())])),
-    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.6', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.7', autoContext:routeStatus(key), selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
