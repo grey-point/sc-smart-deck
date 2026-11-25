@@ -19,8 +19,13 @@ jobs:
         run: npm run validate
       - name: Package for Stream Deck
         run: npm run pack
+      - name: Name installer archive
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "archive=SC-Smart-Deck-v${version}-LIVE" >> "$GITHUB_OUTPUT"
       - name: Upload plugin installer
         uses: actions/upload-artifact@v4
         with:
-          name: sc-smart-deck
+          name: ${{ steps.version.outputs.archive }}
           path: dist/*.streamDeckPlugin
