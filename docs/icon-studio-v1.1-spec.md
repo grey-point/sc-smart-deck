@@ -1,7 +1,7 @@
 # SC Smart Deck Icon Studio v1.1
 ## Implementation specification | 24 November 2026
 
-**Status:** Approved requirements, **not yet implemented**.  Applies to the offline Icon Studio editor, not the Star Citizen LIVE Stream Deck runtime plugin.  This document supersedes the conflicting v1.0 behavior described below, while preserving all unaffected v1.0 functions.
+**Status:** Implemented in Icon Studio v1.1, with local browser regression tests passing.  Original-font visual validation on the user's computer remains outstanding.  Applies to the offline Icon Studio editor, not the Star Citizen LIVE Stream Deck runtime plugin.  This document supersedes the conflicting v1.0 behavior described below, while preserving all unaffected v1.0 functions.
 
 ### 1. Invariants and terminology
 
