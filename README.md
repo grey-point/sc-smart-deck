@@ -1,4 +1,4 @@
-# SC Smart Deck (v0.2.1)
+# SC Smart Deck (v0.2.2)
 
 **LIVE-first Star Citizen Stream Deck plugin**, based on JB's existing nine-page Stream Deck profile and original Star Citizen icon collection.  It uses Star Citizen's *local read-only telemetry* to determine button appearance, and sends your **existing configured hotkeys** to operate the game.  No PTU-only game-control RPC is called.
 
@@ -84,3 +84,11 @@ All included original Stream Deck artwork was supplied by the user for private u
 ## Diagnosing unreported states in LIVE
 
 Open a Smart Ship Control key in Stream Deck and expand **LIVE telemetry diagnostics**.  The panel displays a refreshed, copyable snapshot of raw landing gear, VTOL, transformation, and master-mode fields.  Values are numeric protobuf enums or `null` if the game is not transmitting them.  To troubleshoot a ship, copy the snapshot, operate a control in-game, and copy a second snapshot.  A missing telemetry field is a game-data limitation, not evidence that the keyboard command failed.  This panel does not transmit anything or expose sensitive game/account data.
+
+## LIVE v0.2.2
+
+- Confirmed telemetry-driven controls update silently; no `showOk` overlay. Actual keyboard failures still show an alert.
+- Coupling reads the active boolean of a present `ifcs_coupled` message, even when enabled is false (LIVE hypothesis based on hardware testing). A missing message remains unavailable. No press-based state inference.
+- Diagnostics include all 24 interpreted states, selected control and image override status, bounded numeric wire layout, and the last 16 distinct SCM/NAV, wing and coupling observations. No player identity, position, or raw bytes are included.
+- SCM/NAV and wings retain their schema-defined enums. Hardware validation and raw LIVE observations remain required before changing these mappings.
+- Moving artwork takes precedence over custom UNKNOWN artwork so transition indication is preserved.

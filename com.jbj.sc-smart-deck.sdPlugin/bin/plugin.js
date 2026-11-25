@@ -49,10 +49,10 @@ function validImage(x) {
   return typeof x === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) && x.length < 500000;
 }
 function imageFor(id, state, settings) {
+  if (state === 'moving') return bundled('moving');
   const stateKey=state === 'tertiary' ? 'Tertiary' : state === 'on' ? 'On' : state === 'off' ? 'Off' : 'Unknown';
   const custom=settings[`image${stateKey}`];
   if (validImage(custom)) return custom;
-  if (state === 'moving') return bundled('moving');
   const known=bundled(imagePaths[id]?.[state]);
   if (known) return known;
   if (state !== 'on' && state !== 'off' && state !== 'tertiary') {
@@ -88,7 +88,7 @@ function configuredHotkey(key) {
 function reportStatus(context, key) {
   send('sendToPropertyInspector', context, {
     event:'status', state:stateFor(key), hotkey:configuredHotkey(key),
-    diagnostics: telemetry?.diagnostics() ?? null,
+    diagnostics: { ...(telemetry?.diagnostics() ?? {}), pluginVersion: '0.2.2', selectedFunction: keyFunction(key), selectedState: stateFor(key), customOn: validImage(key.settings.imageOn), customOff: validImage(key.settings.imageOff), customUnknown: validImage(key.settings.imageUnknown), sameOnOffImage: imageFor(keyFunction(key),'on',key.settings) === imageFor(keyFunction(key),'off',key.settings) },
     source: 'LIVE telemetry (read only) + Windows foreground hotkey',
   });
 }
@@ -98,7 +98,7 @@ function refresh() {
     if (key.pending) {
       if (state !== key.pending.from && state !== 'unknown' && state !== 'unavailable') {
         key.pending=null;
-        send('showOk',context);
+        // The confirmed telemetry-driven icon is the only success indication.
       } else if (Date.now() >= key.pending.deadline) {
         key.pending=null; // Never assert success, but some ships omit this field entirely.
         log(`No fresh state confirmation for ${keyFunction(key)} after keypress`);

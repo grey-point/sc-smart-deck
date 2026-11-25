@@ -1,6 +1,6 @@
 {
   "name": "sc-smart-deck",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "LIVE-first Star Citizen Stream Deck: telemetry-aware buttons with Windows keyboard fallback",

@@ -1,6 +1,6 @@
 import http2 from 'node:http2';
-import { GrpcDecoder, grpcFrame, nested, numberAt } from './proto.js';
-import { readState } from './state.js';
+import { GrpcDecoder, grpcFrame, nested, numberAt, fields } from './proto.js';
+import { readState, FUNCTION_META } from './state.js';
 
 const ENDPOINT = 'http://127.0.0.1:2942';
 const SERVICE = '/sc.game.telemetry.v1.GameTelemetryService/';
@@ -18,6 +18,8 @@ export class GameTelemetry {
     this.onUpdate = onUpdate;
     this.log = log;
     this.sections = new Map();
+    this.history = [];
+    this.lastSample = null;
     this.active = true;
     this.session = null;
     this.req = null;
@@ -46,6 +48,13 @@ export class GameTelemetry {
     const vehicle = nested(vehicleFrame, 2);
     const flightState = nested(vehicle, 8, 1);
     const master = nested(vehicle, 12);
+    const settings = nested(vehicle, 8, 2);
+    const coupled = nested(settings, 1);
+    const power = nested(vehicle, 9);
+    const doors = nested(vehicle, 6);
+    const actorState = nested(this.section('actor'), 2);
+    // Inspect the actual wire layout without exposing strings, identity, coordinates or raw bytes.
+    const layout = buffer => buffer ? Object.fromEntries([...fields(buffer)].slice(0, 64).map(([id, entries]) => [id, entries.slice(0, 4).map(e => e.wire === 0 ? {wire:0, value:e.value.toString()} : {wire:e.wire, bytes:e.value.length})])) : null;
     const numeric = (buffer, field) => numberAt(buffer, field) ?? null;
     return {
       vehicle: fresh(vehicleSection) ? 'fresh' : vehicleSection ? 'stale' : 'absent',
@@ -59,7 +68,32 @@ export class GameTelemetry {
       // Include selected interpreted results for quick comparison with the UI.
       transformationState: this.state('transform'),
       masterModeState: this.state('master_nav'),
+      coupledPresent: !!coupled,
+      coupledEnabledRaw: numeric(coupled, 1),
+      coupledActiveRaw: numeric(coupled, 2),
+      decoupledState: this.state('decoupled'),
+      actorLocomotionRaw: numeric(actorState, 1),
+      states: Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),
+      wireLayout: { vehicle: layout(vehicle), flight: layout(nested(vehicle,8)), flightState: layout(flightState), flightSettings: layout(settings), coupled: layout(coupled), masterMode: layout(master), doors: layout(doors), power: layout(power) },
+      recentChanges: this.history.slice(),
     };
+  }
+
+  recordDiagnosticChange() {
+    const vehicle = nested(this.section('vehicle'), 2);
+    if (!vehicle) return;
+    const flight = nested(vehicle, 8, 1);
+    const coupled = nested(vehicle, 8, 2, 1);
+    const master = nested(vehicle, 12);
+    const raw = (b,f) => numberAt(b,f) ?? null;
+    const sample = { masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
+      transformRaw: raw(flight,4), transformState: this.state('transform'),
+      coupledPresent: !!coupled, coupledEnabled: raw(coupled,1), coupledActive: raw(coupled,2), decoupledState: this.state('decoupled') };
+    const signature = JSON.stringify(sample);
+    if (signature === this.lastSample) return;
+    this.lastSample = signature;
+    this.history.push({ at: new Date().toISOString(), ...sample });
+    if (this.history.length > 16) this.history.shift();
   }
 
   checkFreshness() {
@@ -96,6 +130,7 @@ export class GameTelemetry {
             const section = nested(bytes, field);
             if (section) this.sections.set(name, { bytes: section, at: Date.now() });
           }
+          this.recordDiagnosticChange();
           this.onUpdate();
         } catch (err) { this.log(`Malformed telemetry frame: ${err.message}`); }
       });

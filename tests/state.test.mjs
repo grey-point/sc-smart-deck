@@ -40,7 +40,10 @@ test('SCM, NAV, unknown reserved enum, and player contexts',()=>{
 test('IFCS: availability and inverted coupled mode',()=>{
   assert.equal(readState('decoupled',vehicle(settings(1,1,1)),seated),'off');
   assert.equal(readState('decoupled',vehicle(settings(1,1,0)),seated),'on');
-  assert.equal(readState('decoupled',vehicle(settings(1,0,0)),seated),'unavailable');
+  assert.equal(readState('decoupled',vehicle(settings(1,0,0)),seated),'on');
+  assert.equal(readState('decoupled',vehicle(m(8,m(2,m(1,Buffer.alloc(0))))),seated),'on');
+  assert.equal(readState('decoupled',vehicle(m(8,m(2,Buffer.alloc(0)))),seated),'unavailable');
+  assert.equal(readState('decoupled',vehicle(settings(1,0,1)),seated),'off');
   assert.equal(readState('gsafe',vehicle(settings(4,1,1)),seated),'on');
   assert.equal(readState('gsafe',vehicle(settings(4,1,0)),seated),'off');
   assert.equal(readState('esp',vehicle(settings(2,1,1)),seated),'on');

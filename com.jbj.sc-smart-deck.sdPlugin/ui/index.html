@@ -17,7 +17,7 @@
 </div>
 <div class="status">Current telemetry: <strong id="state">WAITING</strong><p class="muted" id="source"></p></div>
 <details class="status"><summary>LIVE telemetry diagnostics</summary>
-<p class="muted">Raw values update while this inspector is open.  If a field shows null, this game session is not currently transmitting that value.  Copy before and after using the control to compare.</p>
+<p class="muted">Raw values and all control states update while this inspector is open. A null scalar is omitted on the wire; the parent-message presence distinguishes missing messages from proto3 default values. Recent changes retain the last 16 SCM/NAV, wing and coupling observations. Copy diagnostics after testing.</p>
 <textarea id="diagnostics" class="diag" rows="13" readonly spellcheck="false">Waiting for LIVE telemetry...</textarea>
 <button type="button" id="copyDiagnostics">Copy diagnostics</button>
 </details>
