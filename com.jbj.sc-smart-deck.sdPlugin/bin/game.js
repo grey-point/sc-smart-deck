@@ -109,7 +109,7 @@ export class GameTelemetry {
       coupledActiveRaw: numeric(coupled, 2),
       decoupledState: this.state('decoupled'),
       actorLocomotionRaw: numeric(actorState, 1),
-      states: Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),
+      states: {...Object.fromEntries(Object.keys(FUNCTION_META).map(id => [id, this.state(id)])),breathable:this.state('breathable')},
       wireLayout: { vehicle: layout(vehicle), flight: layout(nested(vehicle,8)), flightState: layout(flightState), flightSettings: layout(settings), coupled: layout(coupled), masterMode: layout(master), doors: layout(doors), power: layout(power) },
       recentChanges: this.history.slice(),
       rawContext:this.rawContext(), context: this.context(), recommendedContext: recommendedContext(this.context()), ship: this.ship(),
@@ -126,7 +126,7 @@ export class GameTelemetry {
     const coupled = nested(vehicle, 8, 2, 1);
     const master = nested(vehicle, 12);
     const raw = (b,f) => numberAt(b,f) ?? null;
-    const sample = { rawContext:this.rawContext(), context:this.context(), ship:this.ship()?.key??null, states:Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])), masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
+    const sample = { rawContext:this.rawContext(), context:this.context(), ship:this.ship()?.key??null, states:{...Object.fromEntries(Object.keys(FUNCTION_META).map(id=>[id,this.state(id)])),breathable:this.state('breathable')}, masterPresent: !!master, masterRaw: raw(master,1), masterState: this.state('master_nav'),
       transformRaw: raw(flight,4), transformState: this.state('transform'),
       coupledPresent: !!coupled, coupledEnabled: raw(coupled,1), coupledActive: raw(coupled,2), decoupledState: this.state('decoupled') };
     const signature = JSON.stringify(sample);

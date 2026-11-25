@@ -29,7 +29,7 @@ $('function').addEventListener('change',()=>{const next=$('function').value;if(!
 function renderControl(){
  const c=current(),isMetric=c.kind==='metric',isRoute=c.kind==='routing',display=!!c.displayOnly;
  $('selectedName').textContent=c.label;$('inputSettings').hidden=display;$('displayHelp').hidden=!display||isRoute;$('thresholds').hidden=!isMetric;$('autoHelp').hidden=!isRoute;
- $('pressMode').value=settings.pressMode==='display'||(!c.hotkey&&settings.hotkey===undefined)?'display':'hotkey';
+ $('pressMode').value=settings.pressMode==='display'||(settings.pressMode!=='hotkey'&&!(settings.hotkey??c.hotkey))?'display':'hotkey';
  $('hotkeyRow').hidden=$('pressMode').value==='display';
  $('hotkey').value=typeof settings.hotkey==='string'?settings.hotkey:c.hotkey||'';
  $('hotkeyHelp').textContent=c.hotkey?'Profile default: '+c.hotkey+(c.holdMs?' (hold '+c.holdMs+' ms)':'')+'.':'No default assigned. Enter your in-game binding.';

@@ -178,8 +178,8 @@ async function onPress(context) {
   const id=keyFunction(key);
   const shortcut=configuredHotkey(key);
   if (!shortcut.trim()) {
+    // Unassigned shortcuts are display-only, not errors.
     log(`${id}: no shortcut assigned; display only`);
-    send('showAlert',context);
     return;
   }
   const before=stateFor(key);
