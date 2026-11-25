@@ -81,6 +81,7 @@ test('LIVE end-to-end: telemetry drives icons, button sends profile hotkey, neve
    assert.equal(messages.filter(x=>x.event==='setImage'&&x.context==='gear').at(-1).payload.image,expectedDown,'no optimistic icon change');
    emitter.write(grpcFrame(gearFrame(1)));
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='gear'&&x.payload.image===expectedUp));
+   assert.equal(messages.some(x=>x.event==='showOk'),false,'confirmed state changes are silent');
    event('willAppear','doors',{function:'doors_closed'});
    await until(()=>messages.some(x=>x.event==='setImage'&&x.context==='doors'));
    event('keyDown','doors',{function:'doors_closed'});

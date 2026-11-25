@@ -85,7 +85,14 @@ export function readState(id, vehicleFrame, actorFrame) {
       const mode = numberAt(master, 1, 0);
       return mode === 1 ? 'on' : mode === 2 ? 'off' : 'unknown';
     }
-    case 'decoupled': return availability(nested(flightSettings, 1), true);
+    case 'decoupled': {
+      // LIVE may report enabled=false when coupling itself is switched off.
+      // Only a PRESENT coupled message supports interpreting its proto3 active flag.
+      const coupled = nested(flightSettings, 1);
+      if (!coupled) return 'unavailable';
+      const active = numberAt(coupled, 2, 0);
+      return active === 0 ? 'on' : active === 1 ? 'off' : 'unknown';
+    }
     case 'esp': return availability(nested(flightSettings, 2));
     case 'gsafe': return availability(nested(flightSettings, 4));
     case 'cruise': return flightSettings ? boolean(numberAt(nested(flightSettings, 5), 2, 0)) : 'unavailable';
