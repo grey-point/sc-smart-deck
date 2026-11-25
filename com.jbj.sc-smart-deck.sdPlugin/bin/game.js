@@ -50,7 +50,7 @@ export class GameTelemetry {
     if(this.schemaBusy)return;
     this.schemaBusy=true;this.schemaStatus='Inspecting installed LIVE schema';
     try{this.schema=await readInstalledSchema(exe);this.schemaStatus='Installed LIVE schema validated against runtime field mappings';}
-    catch(e){this.schema=BASELINE;this.schemaStatus='Installed schema not loaded: '+String(e.message).replace(/[\r\n]/g,' ').slice(0,180);}
+    catch(e){this.schema=BASELINE;this.schemaStatus='Installed schema not loaded: '+(e.code?'File access failed ('+e.code+')':String(e.message).replace(/[\r\n]/g,' ').slice(0,180));}
     finally{this.schemaBusy=false;this.onUpdate();}
   }
 

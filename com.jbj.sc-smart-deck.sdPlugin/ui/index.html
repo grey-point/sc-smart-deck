@@ -34,7 +34,7 @@
  Object.assign(catalog,{"speed_limiter":{"label":"Speed limiter","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"gravity_comp":{"label":"Gravity compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"landing_proximity":{"label":"Landing proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"stability":{"label":"Flight stability","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"ifcs_core":{"label":"IFCS core","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"wind_comp":{"label":"Wind compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"command_behaviour":{"label":"IFCS command behaviour","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"spacebrake_boost":{"label":"Space brake enables boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_scm":{"label":"Advanced HUD (SCM setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_nav":{"label":"Advanced HUD (NAV setting)","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"hud_labels":{"label":"Advanced HUD labels","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"course_prediction":{"label":"Course prediction","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"gsafe_boost":{"label":"G-Safe disabled by boost","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},"context":{"label":"Current gameplay context","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true},"ship_identity":{"label":"Current ship","group":"Context","hotkey":"","on":"ON","off":"OFF","displayOnly":true}});
  const defaults={"gear":{"on":"gear-down","off":"gear-up"},"lights":{"on":"lights-on","off":"lights-off"},"vtol":{"on":"vtol-on","off":"vtol-off"},"transform":{"on":"transform-on","off":"transform-off"},"master_nav":{"on":"master_nav-on","off":"master_nav-off"},"decoupled":{"on":"decoupled-off","off":"decoupled-on"},"gsafe":{"on":"gsafe-on","off":"gsafe-off"},"esp":{"on":"esp-on","off":"esp-off"},"cruise":{"on":"cruise-on","off":"cruise-off"},"doors_closed":{"on":"doors-closed","off":"doors-open","unknown":"doors_closed-unknown"},"doors_locked":{"on":"locks-locked","off":"locks-unlocked","unknown":"doors_locked-unknown"},"port_locks":{"on":"locks-locked","off":"locks-unlocked","unknown":"port_locks-unknown"},"power_main":{"on":"power_main-on","off":"power_main-off"},"power_engines":{"on":"power-engines-on","off":"power-engines-off"},"power_shields":{"on":"power-shields-on","off":"power-shields-off"},"power_weapons":{"on":"power-weapons-on","off":"power-weapons-off"}};
  const imgBase='../imgs/';
- let socket, context, settings={}, currentShip=null, scope='global', explorer=[];
+ let socket, context, settings={}, currentShip=null, scope='global', explorer=[], defaultArtwork={};
  const $=id=>document.getElementById(id);
  const error=message=>$('err').textContent=message||'';
  const requestStatus=()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'status'}}));};
@@ -53,7 +53,7 @@
  $('artScope').addEventListener('change',e=>{scope=e.target.value;refresh();});
  $('fieldSearch').addEventListener('input',renderExplorer);
  $('inspectSchema').addEventListener('click',()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{request:'inspectLiveSchema',path:$('exePath').value.trim().replace(/^"|"$/g,'')}}));});
- function fallback(fn,state) { return imgBase+((defaults[fn]?.[state])||'unknown')+'.png'; }
+ function fallback(fn,state) { return defaultArtwork.function===fn&&defaultArtwork[state] ? defaultArtwork[state] : imgBase+((defaults[fn]?.[state])||'unknown')+'.png'; }
  function refresh() {
    const fn=catalog[settings.function] ? settings.function : 'gear';
    const meta=catalog[fn];
@@ -67,7 +67,7 @@
    $('onPreview').src=art.imageOn||settings.imageOn||fallback(fn,'on');
    $('offPreview').src=art.imageOff||settings.imageOff||fallback(fn,'off');
    $('unknownPreview').src=art.imageUnknown||settings.imageUnknown||fallback(fn,'unknown');
-   $('staticPreview').src=art.imageStatic||settings.imageStatic||fallback(fn,'unknown');
+   $('staticPreview').src=art.imageStatic||settings.imageStatic||fallback(fn,'unavailable');
    $('pressMode').disabled=!!meta.displayOnly;$('hotkey').disabled=!!meta.displayOnly;
    if(meta.displayOnly)$('pressMode').value='display';
    $('tertiaryRow').classList.toggle('hidden',!meta.tertiary);
@@ -95,7 +95,7 @@
  }
  for(const field of ['imageOn','imageOff','imageTertiary','imageUnknown','imageStatic']){
    $(field).addEventListener('change',async e=>{
-     try{error('');const file=e.target.files?.[0];if(file){setArt(field,await readIcon(file));refresh();save();}}
+     try{error('');const file=e.target.files?.[0];if(file){const targetScope=scope,targetShip=currentShip?.key,targetFn=settings.function||'gear';const data=await readIcon(file);if(targetScope!==scope||targetShip!==currentShip?.key||targetFn!==(settings.function||'gear'))throw Error('Ship, scope or function changed; select the image again.');setArt(field,data);refresh();save();}}
      catch(e){error(e.message);}finally{e.target.value='';}
    });
  }
@@ -122,12 +122,12 @@
        $('source').textContent=msg.payload.source||'';
        const diag=msg.payload.diagnostics||{};
        $('diagnostics').value=JSON.stringify(diag,null,2);
-       const prior=currentShip?.key;currentShip=diag.ship||null;
+       const prior=currentShip?.key;currentShip=diag.ship||null;const art=msg.payload.defaultArtwork||{};const nextArt={...art,function:diag.selectedFunction};const artChanged=JSON.stringify(nextArt)!==JSON.stringify(defaultArtwork);defaultArtwork=nextArt;
        $('contextLabel').textContent=diag.context||'unknown';$('shipLabel').textContent=currentShip?.name||currentShip?.className||'unknown';
        $('contextHint').textContent=diag.recommendedContext?'Suggested layout: '+diag.recommendedContext+' (not auto-switched)':'';
        $('artScope').options[1].disabled=!currentShip?.key;
        $('artScope').options[1].textContent=currentShip?.key?'Current ship: '+currentShip.key:'Current ship only';
-       if(!currentShip&&scope==='ship'){scope='global';$('artScope').value='global';}if(prior!==currentShip?.key)refresh();
+       if(!currentShip&&scope==='ship'){scope='global';$('artScope').value='global';}if(prior!==currentShip?.key||artChanged)refresh();
        $('schemaStatus').textContent=(diag.schema?.source||'')+' | '+(diag.schema?.status||'');
        $('inspectSchema').disabled=!!diag.schema?.busy;explorer=diag.explorer||[];renderExplorer();
      }
