@@ -1,0 +1,852 @@
+{
+  "repairs": [
+    {
+      "function": "metric_health",
+      "state": "normal",
+      "old_sha256": "a069907a1b7015fe07c4164f87d1615eb5207ccede9df1fe9a7eae560d4c4c70",
+      "new_sha256": "4edd9d8b5e7d573a806979da8c932c4c805cfe39f54717cd8b283697b2d87a52",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_health",
+      "state": "caution",
+      "old_sha256": "edd6985c78a8b77aa6fcce4685697ef7f74048c518f751e07bb8d72faf26836a",
+      "new_sha256": "a1a28f1dd329c42eae7ed37d352dbb3b91708907d193525a7acd0ce0ceca54eb",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_health",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "c90aaa17f773d473db8296fff8a5804315e74b040bc1469df81aeaa5703037fc",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "breathable",
+      "state": "on",
+      "old_sha256": "18dc96c5fcc251c61e8519ce007a3e69049c97584c11d638f3f616459e0ac55c",
+      "new_sha256": "809777ec1d75644c1504b69c4f0c8582da298794aed54842ef6edf7d91d7a235",
+      "source_type": "ACTUAL RUNTIME: breathable metric-art-data.json shell (contains SAFE / DNGR / DATA)"
+    },
+    {
+      "function": "breathable",
+      "state": "off",
+      "old_sha256": "94596588590362c22417b2d3a5fb69a79cd681e66f229552c8c5cb7de3a96971",
+      "new_sha256": "27a97f6427de18177fae0d06fa7ce2fb2ad36e022a1e5cf574cefd92e99dd996",
+      "source_type": "ACTUAL RUNTIME: breathable metric-art-data.json shell (contains SAFE / DNGR / DATA)"
+    },
+    {
+      "function": "metric_external_temp",
+      "state": "caution",
+      "old_sha256": "d342373885a21eb42438f14855cae2cf8515fee750d9f8268cb0309632bd397f",
+      "new_sha256": "c32e8a9902267c683f5383b32b697af810c29eb5aa3b5bdc50e5e28ac89d0405",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_external_temp",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "c32e8a9902267c683f5383b32b697af810c29eb5aa3b5bdc50e5e28ac89d0405",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_radiation",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "05d479fcc0a3ff4e1cc38d02a03ce9ffb6c1972520ddb7600806917296a9e292",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_intoxication",
+      "state": "normal",
+      "old_sha256": "feb6f94cd141d13493790cd1525bbeac43daa022891804b3010569ef2cc3ce88",
+      "new_sha256": "7923ce0e4c3ba3b4a3fa923d5f08ac2b4e8dba86cda4985deddcc2583317f02c",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_intoxication",
+      "state": "caution",
+      "old_sha256": "0022378bfceae546ff869445738d25416b104cb5564968451a2b802323d9d614",
+      "new_sha256": "a6e3b407663670329c45963fd4e98d5ee10a5e5adc95a7bcfee143386c1b7728",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_intoxication",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "9e10c31d1d4e4312f0b4e9085b96111962df62780b860b7685457180e8ff1dd8",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_intoxication",
+      "state": "critical",
+      "old_sha256": "04f03e0c6f07c94415c73cd3cfb13aff0774e31aae568f60e05acb99d6b2fe39",
+      "new_sha256": "238c326039670835069b7f0c3f5861ec7e56f8a591af4e1e46d71ab578582a71",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_thirst",
+      "state": "normal",
+      "old_sha256": "b5d6407e914e3e39a2183f8fd7ebcfa714880446ca6e5ce8e42133f58fe24388",
+      "new_sha256": "8fe7d4165afcfa2e3c45f2be609c204856b82496cb08e028074eb13d7994e048",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_thirst",
+      "state": "caution",
+      "old_sha256": "9e73eec1f789214e375509720122b6cbb8261fae12f3fbfcf451acd6e95ad2b1",
+      "new_sha256": "a250f082a038a583cd19fb0d5c83fc6469178f4b195488a835f483521254bee5",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_thirst",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "593a837437f05ca9dbe7da0c517869ff260dd59db60bb6bbe72cb4f6745d0977",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_thirst",
+      "state": "critical",
+      "old_sha256": "cbac3d38695751efc5550bd996bf73845eb529e14c46ff42855b7d1b192660fe",
+      "new_sha256": "2c342641251c800b17e082fb65abe1e0a3cd080aaae20fe89010711020e29f2f",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_pressure",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "2dfd5b2e8f6587e83ad7e897fbb8ecfaa832e3af3142402733c44f1f2e65f21d",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_hunger",
+      "state": "normal",
+      "old_sha256": "e2356ffa26dd696c0ffdabe373f3c6d674a7005bf3d27d405274d0dbbf82c995",
+      "new_sha256": "ad9db34ca16737d52e15da59a6bdb85d2e402ee1be3c25815f62ec7088061fba",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_hunger",
+      "state": "caution",
+      "old_sha256": "5bb9b42397d3c594db36ef79a4536daa878b0d3da381f73e6a0cb70133fe8af4",
+      "new_sha256": "5bd45f1ae95290b151368075efd62dc80c70e39f285cb385bb504061ad1dca20",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_hunger",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "09b71a6a727a58dfa21c6143ccb072700a7ae93c0ee53c3ea7b9b02cee21bfe5",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_hunger",
+      "state": "critical",
+      "old_sha256": "dc3bbe1361f160056bbe77c62b0b83589257052594f746c8aa11b104374fd309",
+      "new_sha256": "4cba97e6e84ebaba76f161fa2b993fd02974ddfb6dcec3bf8b9d1e095af1dda7",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_temp",
+      "state": "normal",
+      "old_sha256": "d8ba1c7bbd65487f86fb8fa35e36f91b85c0cb6df2eb384414b7ea4bcff7c193",
+      "new_sha256": "29be8ecc9cf5d23f2dc691afe0f4adbf0740699c443cbe3b63095e1c7f541ef7",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_temp",
+      "state": "caution",
+      "old_sha256": "25985eeeaf74a66de07e3e2b430b7dd3b80a026aac4af3be94c0a5ecea2d836b",
+      "new_sha256": "b4abab93edd692583e4571d3d618d842e96ea6dadef1167a93c1711437281291",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_temp",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "6dc83b7642d4c1c111bfdbf454e5833676ffcd41b00483efa366fdf1dbd0d6c4",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_temp",
+      "state": "critical",
+      "old_sha256": "5eda473500f593ee9a2da189222a9ea911bb9af25d451a46b08a137fa7222732",
+      "new_sha256": "36ae58473b4ad41d9ab951e9d457f916b86863863e01d3bff20a8b6b2e941403",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_oxygen",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "778e80b942870452dcf3f631664bfdf012625ad065d37d1648ab0019f97e6c2a",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_gravity",
+      "state": "normal",
+      "old_sha256": "1560b893241994db96a8a1aa8530fd670c20cec344f5d50f26effa469c723715",
+      "new_sha256": "dc5fcb072d17429c1a5e6112e1beadcb3077db7499dd645ecc5142e889af6cd5",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_gravity",
+      "state": "caution",
+      "old_sha256": "95c456e361b2c800edc4df83cdd65931ef5873c0c56d8e5baa7bd8d7bcb53e41",
+      "new_sha256": "a3c0b34dd8b5138852551332d22504859d76291388d6cfc1b6af69f769798aa6",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_gravity",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "a3c0b34dd8b5138852551332d22504859d76291388d6cfc1b6af69f769798aa6",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_gravity",
+      "state": "critical",
+      "old_sha256": "e6283116a1d400e32383e3d64f058eb581d8d1ef9b33a52e79192a9cda898ad4",
+      "new_sha256": "21ff179530418093e51de202097ec438cce534d15a2940cba6b5d185a7b6037d",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_altitude",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "9805abccf091ac5f22536f80f7284e1c112f7b0dbeb0a9b590374a001a8e4978",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_hydrogen",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "e25959e9dc3a69d5424853557942cc332aaacd761bec016881d3f08de2d7a651",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_atmo_density",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "daaa33b828ea46b698e4b2fc4080cfe4e538d2b968efbb2a658399d8152e7cba",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_quantum",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "11547ca57b05eae869be200f3ef54a46012f2dac4f3763000b12dee825786943",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_g_force",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "f0084335390319eeea8c46139917da651dac56a6420b8fb1a67d2ad76601f207",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_radar_altitude",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "b002cec8ced0fe2b60edf48ad2ac87204f91b1622ef956f6642b403267c61fa0",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_heading",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "abba2d1ef79e56325f857cf28f09eeb2dda23c5010c19a43c3b7060afd002d20",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_speed",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "6f1a981db8901aa36f52f83d664be635fcddbe0007a41c146c1f58a8130ee957",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_vertical_speed",
+      "state": "orange",
+      "old_sha256": null,
+      "new_sha256": "45c86815a54d624877917e95d4726546d91b88f2ef7a516401d2b623c34580a7",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "power_main",
+      "state": "off",
+      "old_sha256": "cae1255c984f7b72b1f72084d0f654be47a3f017712d49d0085bc3327471e6bd",
+      "new_sha256": "06d9c07d7670509f024fb187676b22da220183622765c117fd0f0025df309479",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_main",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "772d921fec73f611d14bd1c37390fcdaddc57a91fbfca5c99ab107532975a1bd",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_weapons",
+      "state": "off",
+      "old_sha256": "f0a89564e98fa40181ff4ef8ee0659e581d7361935ad7f21acac901fc4613a3f",
+      "new_sha256": "2c7ff229576b5e5a8ada1551a76f2d53bc9e4a71d4d6e73e8510c164224d72d1",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_weapons",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "d4588e1e663547b3cd44615d90c540851a3b8f9f648b528febb1fc8a7a7f3666",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_engines",
+      "state": "off",
+      "old_sha256": "f4418c4d2103196d9d1243c00d4525c3febd45924b22966a894dec18f8d15320",
+      "new_sha256": "bfa5a14d972d7605ef0d23be5a95aca2216aa141bc06643d8659bc1370485974",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_engines",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "959e827ceb7ddb789578155fc1ec486aaad985edd1b032dca5d442940d5bda55",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_shields",
+      "state": "off",
+      "old_sha256": "95727db0469393cff94000e39eec5df1fe674065603d1dd8debb56ddcac7d469",
+      "new_sha256": "57c80f9c0cc1f5745b1a5dfabb7c702dea3f2c7269782ed592a68d5bff3ca785",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_shields",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "c06ba22d022cf889cb7f839215aec8007f10067544c0392fa80ff0e4455988e1",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_gravity",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "87ac1356b2aef729b98324004fba50f4b041594f3d4e493a98f45cde64257810",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_life",
+      "state": "on",
+      "old_sha256": "0dd2953e648391db1fa29566fe4b3ee9037c0d4b47bd97d5113284f579198451",
+      "new_sha256": "2255bb29171073e7f5726869cc5969d01582748888446bbb6ae5186fd1080bfa",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_life",
+      "state": "off",
+      "old_sha256": "293efd4bc783956b13ceec4f8a2c752949a5071a37cb425070dcbdfb5ae308c7",
+      "new_sha256": "24f4bc968724ac6ff3159b2685d5550d47e871aafc6d984ddb3bf66d4c11f557",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_life",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "4b9b91ce83adce3013110d83d10b961fb2101e80a040f7c84a2a4bf4fbe71d2c",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_sensors",
+      "state": "on",
+      "old_sha256": "5dadc171ee9c6d99ee55c860e7ba87b4eb21f387ec985f23584ddd28eeecedcf",
+      "new_sha256": "74ab464f530a55f91e0f14fab1f8afe435585b0cd41f75fe6e8eb8de32164d74",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_sensors",
+      "state": "off",
+      "old_sha256": "29756ffc29b90c1344ec7baef3451727890c7f19bd5a6f6c4d1a6d2c6a11d863",
+      "new_sha256": "861be87ef910ff0c3b3bad8eca5c6b423bb4697884db82dd5c5bcf915571f425",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_sensors",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "55b15635b4e4fb1843066dd7be3b564a71a2d0c8dc8fdeeec439b9b112bccd0d",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_coolers",
+      "state": "on",
+      "old_sha256": "14497e842e433a7a9f7aa2250b64eb5f6e2ec26d6d1dd514785aea81cecfeb78",
+      "new_sha256": "305d438da53894645718e8a29a65d3e7a0b54f4f12e78a2d85d5f6cdcb771ec1",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_coolers",
+      "state": "off",
+      "old_sha256": "ecad459c5de642fb2cbc7b347ad314a6b5e44b06b8994c1024c098c31d0d688f",
+      "new_sha256": "397226c0a27e2fa1f2d9ff918d52fee50adca99729784c12a98c4fadb10fb87f",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_coolers",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "ef78b4bc7cd0e6d8da667e84979bcddd5e87fc697632a4ebf1af52208540e0d2",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "power_emitters",
+      "state": "flash_blank",
+      "old_sha256": null,
+      "new_sha256": "2c49c4b75ca517b4dde0f1d707256d5441342fcb18e390dea31614a57a76e45d",
+      "source_type": "plugin power renderer (ignores saved per-key image overrides)"
+    },
+    {
+      "function": "metric_noise",
+      "state": "normal",
+      "old_sha256": "e1096350357933a43d0d6380e06f36e8989b173ed870040ddaec90d62a014232",
+      "new_sha256": "2eeca73567b90063f45ec7f849a52cfab7b28b10d0f0dd982f4fa3503aef0e62",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    },
+    {
+      "function": "metric_decoys",
+      "state": "normal",
+      "old_sha256": "84dd1bd38681b0370cda8b29aed4adba21cf2ece1d9426b2c747197594190ce1",
+      "new_sha256": "e1e33087c8941004a11bb5c5ead37b59e3612fa4f2fda97620e9a472d57e3c6f",
+      "source_type": "ACTUAL RUNTIME: metric-art-data.json shell (live number composited later)"
+    }
+  ],
+  "intentionally_preserved": [
+    {
+      "function": "transform",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "transform",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "d09263ad03496bbc24857e1bd56970ce7dfef6cab357f9f7cda9462321ba46d5"
+    },
+    {
+      "function": "transform",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "ab52e011303f2f7d312db960ae4e5af45df1f5297e676abc44180e9d393a5f29"
+    },
+    {
+      "function": "vtol",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "vtol",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "3566567c086fe36c6733da6a50a0fce89f7c5a075140f5efadd61fe62a2d90b5"
+    },
+    {
+      "function": "vtol",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "45869c57e8bcf6ccafedaa2898522ab14cdd4000a867e90f83e17d302c439bb4"
+    },
+    {
+      "function": "esp",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "esp",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83d3ed2c76200d685455632bcc1f580a1bf9729b0803f6371fd0b73ec7e14c78"
+    },
+    {
+      "function": "esp",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "452c1003fb4c6ecf5e12668425c97772cda8ee12d5bc6c7ce49f0f7dcf2d262a"
+    },
+    {
+      "function": "gsafe",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "gsafe",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "3d55c248db51242954eed5bafa9236c589aea1042b4bf171b99503d7864b36de"
+    },
+    {
+      "function": "gsafe",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "b029a5efa6b0911e4dc2bc7e9fa509fcb112d3f652cdd97f4552ec9478887241"
+    },
+    {
+      "function": "metric_health",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e2fcffd1ccb3235b083862fc4faf2f46bb3f4d4627633a3439bd524d0c21aad2"
+    },
+    {
+      "function": "breathable",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "b33977e4540057f1a9f721666d5b5002f6064e700e75e18e5762811dfed73bcc"
+    },
+    {
+      "function": "breathable",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "b33977e4540057f1a9f721666d5b5002f6064e700e75e18e5762811dfed73bcc"
+    },
+    {
+      "function": "metric_external_temp",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "389502fd18588fb93b85322cd86cd06036c9b79369c1c95e2946fb2c5ad1dfbf"
+    },
+    {
+      "function": "metric_radiation",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "fd2171688213e36a5052e673b2815aac578f30b21efdad58021ea4d77167fb88"
+    },
+    {
+      "function": "metric_intoxication",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "f5934f04cea14e0d1cfb65901481be5032085c09a39086507e9f95873dc665e1"
+    },
+    {
+      "function": "metric_thirst",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "8cb61dacd3bafba46a528528c348c6b53bde19c6755c0916f22a7ee8d75b3108"
+    },
+    {
+      "function": "metric_pressure",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "6c6ad2f6614c2ebe74c21769ba5c128faf32b2900fa4acca04951664ad1032ff"
+    },
+    {
+      "function": "metric_hunger",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "62eebd22a4e407ddb2ffe11f44b93c22d05ffd378799f142e242270d263c409e"
+    },
+    {
+      "function": "metric_temp",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "7a881e86cdc31838d1f5844ab6e21b86571d4351ff2eb95fb41073ae39c71b4e"
+    },
+    {
+      "function": "metric_oxygen",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "5414bb16b3c1297129794d3eed8af26b94949a669bd62d3e1dcf39880b8b82d1"
+    },
+    {
+      "function": "metric_gravity",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "c7e12ac3a82a5e94f9f538ec9027fd49bd4ac72e958a23b9ecf8685a1c5b9220"
+    },
+    {
+      "function": "metric_altitude",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "33c7b8f717aafdf805bcaa417e373db097cad148bdd7694a9c7c2eecf0259a5f"
+    },
+    {
+      "function": "metric_hydrogen",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "3c491762540097967b550227b24359aedaef97b539d384adef2e0f1313be4866"
+    },
+    {
+      "function": "metric_atmo_density",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "c3f67704a9bf7268b685d824677d2eefaa2c9661a31164c82dd200964aa8d97c"
+    },
+    {
+      "function": "metric_quantum",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "fd1bf995a55e8ff39f05456d7b353a0ced0028c6b35238f40267b92d62ea09ee"
+    },
+    {
+      "function": "metric_g_force",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "b7851737fe7e411f909321cc610b5090f4d84997298f60bcf84b53f7bf1911d4"
+    },
+    {
+      "function": "metric_radar_altitude",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e6d2ddcf5657dc6a84c2a4612b4dc0871f248d37d1cbec716c2a3d950166ea2a"
+    },
+    {
+      "function": "metric_heading",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "62afcc5c81a7a6e34f5aac99082d88399a398f4e5d7019125eb0778253a590cf"
+    },
+    {
+      "function": "metric_speed",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "cce89734380853e4953cc881166e734c2b4f83608fa4ad881fc1d3094cd8fa26"
+    },
+    {
+      "function": "metric_vertical_speed",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "7381754ab0aa5f35e7986cd0a2ecf4dfb004ea3a3be05872df95ae8dc24c1629"
+    },
+    {
+      "function": "master_nav",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "master_nav",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "708a7875e053573c45287863d342fe02c9b3d8df15cdac97b4aaa790eeec3d6a"
+    },
+    {
+      "function": "master_nav",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e6214ba853e3f00174f942f9a47f3e20daf26ef4427e0020072e59669ad65e79"
+    },
+    {
+      "function": "gear",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "gear",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "39536719c70b4b8dcf2338cba5f4ede2ba7b9df0393ab356603a655f9be6fa83"
+    },
+    {
+      "function": "gear",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "f921ebce6e4e4f58b7fb9e983f1ab7fd914ee197db49a27b80b8102d38a04cd5"
+    },
+    {
+      "function": "doors_closed",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "doors_closed",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "0f9a068894985b4bcd3301295f4695582efdcd603a5e8ea0a2d8fe740ab9f8ed"
+    },
+    {
+      "function": "doors_closed",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "2d8d7c80ae2646d8b4fd08c17fb53c166dc81bccff1ba1ceb308691175fd703e"
+    },
+    {
+      "function": "night_vision",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "night_vision",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "938d557b0a15baf53288bbb870bd31247dde6a59b992314f9b7d2317d201464e"
+    },
+    {
+      "function": "night_vision",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "c289c68e259b3ab13d82e979bdfb06d7c997ecceacee786f1f5207ecded2b104"
+    },
+    {
+      "function": "lights",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "lights",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "b202aba7e21d7a3a14ea3d4b080d21e59192397729780cf8bd0bacb21e880136"
+    },
+    {
+      "function": "lights",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "66bbef2737652fee7273cf2160f25551a6f3423c41b6d6908c4b5a91ca161e5c"
+    },
+    {
+      "function": "decoupled",
+      "state": "moving",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "e46860eb5bf7564f44699b10d358428507d7703801e3c28e20f766de63a312ae"
+    },
+    {
+      "function": "decoupled",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "ab548cf259a4e523a929b26ce3aa7a05e674915120adff0f0cf8f91010a21bb5"
+    },
+    {
+      "function": "decoupled",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "a17e57b4381ba02d22628e4bb2ba514771ba9138119a5083692d2b5f54b27918"
+    },
+    {
+      "function": "power_main",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_main",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_weapons",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_weapons",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_engines",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_engines",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_shields",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_shields",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_gravity",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_gravity",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_life",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_life",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_sensors",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_sensors",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_coolers",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_coolers",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_emitters",
+      "state": "unknown",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "power_emitters",
+      "state": "unavailable",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "83de141ffaf9f172f826d04629b6f538a11e1943387c12576ca2d261bc8d3e21"
+    },
+    {
+      "function": "metric_noise",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "cb12cd0a6ab430031d3f3fabd6c2ce21fc9d4175e118a8703a98af871b037cb3"
+    },
+    {
+      "function": "metric_decoys",
+      "state": "no_data",
+      "reason": "Respect later USER-defined UNKNOWN/UNAVAILABLE semantics or custom updating/no-data design; original source preserved in audit",
+      "source_sha256": "655459e9a11ce42d0e70e94dd72cdcde477ff95840e7e0b1efa4eb2c279e833c"
+    }
+  ]
+}
