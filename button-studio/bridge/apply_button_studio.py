@@ -58,6 +58,51 @@ def verify_baseline(archive):
     if digest.hexdigest()!=BASELINE_TREE_SHA256:
         raise ValueError('Plugin source bytes do not match the audited v0.2.43 baseline')
 
+def prepared_runtime(old):
+    """Shared runtime patch for offline bridge and browser build template."""
+    verify_baseline(old)
+    need=PREFIX+'bin/plugin.js'
+    code=old.read(need).decode('utf8')
+    # Update the published plugin's two ambiguous missing states only when
+    # building a new customized plugin. No changes to the input package.
+    # Connected cockpit + fresh vehicle + unresolved field => UNKNOWN.
+    # No applicable vehicle telemetry / on foot / stale => UNAVAILABLE.
+
+    signature="import {isPower,POWER_WARNING,powerVisual,powerFrame} from './power-art.js';"
+    if code.count(signature)!=1:raise ValueError('Plugin entrypoint does not match audited baseline')
+    code=code.replace(signature,signature+"\nimport {studioMetric,studioWarning,studioState,classifyMissingState} from './studio-runtime.js';",1)
+    old_state="return telemetry?.state(id) ?? 'unknown'; }"
+    new_state=("const raw=telemetry?.state(id) ?? 'unknown';"
+               "if(['breathable','context','ship_identity'].includes(id))return raw;"
+               "return classifyMissingState(raw,telemetry?.context(),telemetry?.diagnostics()?.vehicle==='fresh'); }")
+    if code.count(old_state)!=1:raise ValueError('Baseline state-classifier hook not found')
+    code=code.replace(old_state,new_state,1)
+
+    code=code.replace('renderAtmosphere, isStyledMetric, displayMetricValue','renderAtmosphere, isStyledMetric, displayMetricValue, severityFor',1)
+    oldpower="if(isPower(id)){const {visual}=powerStatus(id,state);return imageFor(id,powerFrame(visual),settings);}"
+    newpower="if(isPower(id)){const {visual}=powerStatus(id,state);const chosen=powerFrame(visual);const visualState=['unknown','unavailable'].includes(state)?state:visual;const custom=studioState(id,visualState);if(custom&&chosen!=='flash_blank')return custom;return imageFor(id,chosen,settings);}"
+    if code.count(oldpower)!=1:raise ValueError('Power-render hook not found')
+    code=code.replace(oldpower,newpower,1)
+    oldmetric="if(isStyledMetric(settings.metric))return renderMetric(settings.metric,value,settings)||bundled('unknown');"
+    newmetric="const studio=studioMetric(settings.metric,value,severityFor(settings.metric,value,settings));if(studio)return studio;if(isStyledMetric(settings.metric))return renderMetric(settings.metric,value,settings)||bundled('unknown');"
+    if code.count(oldmetric)!=1:raise ValueError('Numeric-render hook not found')
+    code=code.replace(oldmetric,newmetric,1)
+    oldwarn="const value=telemetry?.warning(warning);return renderWarning(warning,value||'unknown');"
+    newwarn="const value=telemetry?.warning(warning);const now=Date.now();const studio=studioWarning(warning,value,warningFrame(warningVisual(value),now));return studio||renderWarning(warning,value||'unknown',now);"
+    # Preserve the baseline phase clock for fallback/blank frames as well.
+    warning_signature="function renderWarning(id,value){"
+    warning_phase="const visual=warningFrame(warningVisual(value));"
+    if code.count(warning_signature)!=1 or code.count(warning_phase)!=1:raise ValueError('Warning phase hook not found')
+    code=code.replace(warning_signature,"function renderWarning(id,value,now=Date.now()){",1).replace(warning_phase,"const visual=warningFrame(warningVisual(value),now);",1)
+    if code.count(oldwarn)!=1:raise ValueError('Annunciator hook not found')
+    code=code.replace(oldwarn,newwarn,1)
+    oldend="return imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
+    newend="return studioState(id,state)||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
+    if code.count(oldend)!=1:raise ValueError('Control renderer hook not found')
+    code=code.replace(oldend,newend,1)
+    manifest=json.loads(old.read(PREFIX+'manifest.json'));manifest['Version']='0.2.43.5'
+    return {PREFIX+'manifest.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode(),need:code.encode(),PREFIX+'bin/studio-runtime.js':(ROOT.parent/'src'/'numeric-compositor.js').read_bytes()+b'\n'+(ROOT/'studio-runtime.js').read_bytes()}
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--plugin',type=pathlib.Path,required=True,help='Original v0.2.43 .streamDeckPlugin package')
@@ -110,46 +155,8 @@ def main():
                 if active[fid]['kind']!='metric' or not (15<=dyn.get('fontSize',0)<=70) or str(dyn['fontSize']) not in atlas:raise ValueError('Invalid dynamic glyph metadata')
                 if not isinstance(dyn.get('pattern'),str) or '{{value}}' not in dyn['pattern']:raise ValueError('Missing dynamic token')
             compiled['states'][fid+'::'+st]=v
-        code=old.read(need).decode('utf8')
-        # Update the published plugin's two ambiguous missing states only when
-        # building a new customized plugin. No changes to the input package.
-        # Connected cockpit + fresh vehicle + unresolved field => UNKNOWN.
-        # No applicable vehicle telemetry / on foot / stale => UNAVAILABLE.
-
-        signature="import {isPower,POWER_WARNING,powerVisual,powerFrame} from './power-art.js';"
-        if code.count(signature)!=1:raise ValueError('Plugin entrypoint does not match audited baseline')
-        code=code.replace(signature,signature+"\nimport {studioMetric,studioWarning,studioState,classifyMissingState} from './studio-runtime.js';",1)
-        old_state="return telemetry?.state(id) ?? 'unknown'; }"
-        new_state=("const raw=telemetry?.state(id) ?? 'unknown';"
-                   "if(['breathable','context','ship_identity'].includes(id))return raw;"
-                   "return classifyMissingState(raw,telemetry?.context(),telemetry?.diagnostics()?.vehicle==='fresh'); }")
-        if code.count(old_state)!=1:raise ValueError('Baseline state-classifier hook not found')
-        code=code.replace(old_state,new_state,1)
-
-        code=code.replace('renderAtmosphere, isStyledMetric, displayMetricValue','renderAtmosphere, isStyledMetric, displayMetricValue, severityFor',1)
-        oldpower="if(isPower(id)){const {visual}=powerStatus(id,state);return imageFor(id,powerFrame(visual),settings);}"
-        newpower="if(isPower(id)){const {visual}=powerStatus(id,state);const chosen=powerFrame(visual);const visualState=['unknown','unavailable'].includes(state)?state:visual;const custom=studioState(id,visualState);if(custom&&chosen!=='flash_blank')return custom;return imageFor(id,chosen,settings);}"
-        if code.count(oldpower)!=1:raise ValueError('Power-render hook not found')
-        code=code.replace(oldpower,newpower,1)
-        oldmetric="if(isStyledMetric(settings.metric))return renderMetric(settings.metric,value,settings)||bundled('unknown');"
-        newmetric="const studio=studioMetric(settings.metric,value,severityFor(settings.metric,value,settings));if(studio)return studio;if(isStyledMetric(settings.metric))return renderMetric(settings.metric,value,settings)||bundled('unknown');"
-        if code.count(oldmetric)!=1:raise ValueError('Numeric-render hook not found')
-        code=code.replace(oldmetric,newmetric,1)
-        oldwarn="const value=telemetry?.warning(warning);return renderWarning(warning,value||'unknown');"
-        newwarn="const value=telemetry?.warning(warning);const now=Date.now();const studio=studioWarning(warning,value,warningFrame(warningVisual(value),now));return studio||renderWarning(warning,value||'unknown',now);"
-        # Preserve the baseline phase clock for fallback/blank frames as well.
-        warning_signature="function renderWarning(id,value){"
-        warning_phase="const visual=warningFrame(warningVisual(value));"
-        if code.count(warning_signature)!=1 or code.count(warning_phase)!=1:raise ValueError('Warning phase hook not found')
-        code=code.replace(warning_signature,"function renderWarning(id,value,now=Date.now()){",1).replace(warning_phase,"const visual=warningFrame(warningVisual(value),now);",1)
-        if code.count(oldwarn)!=1:raise ValueError('Annunciator hook not found')
-        code=code.replace(oldwarn,newwarn,1)
-        oldend="return imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
-        newend="return studioState(id,state)||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
-        if code.count(oldend)!=1:raise ValueError('Control renderer hook not found')
-        code=code.replace(oldend,newend,1)
-        manifest=json.loads(old.read(PREFIX+'manifest.json'));manifest['Version']='0.2.43.5'
-        additions={PREFIX+'manifest.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode(),need:code.encode(),PREFIX+'bin/studio-runtime.js':(ROOT.parent/'src'/'numeric-compositor.js').read_bytes()+b'\n'+(ROOT/'studio-runtime.js').read_bytes(),PREFIX+'bin/studio-render-data.json':json.dumps(compiled,separators=(',',':')).encode()}
+        additions=prepared_runtime(old)
+        additions[PREFIX+'bin/studio-render-data.json']=json.dumps(compiled,separators=(',',':')).encode()
         a.out.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(a.out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as dest:
             for member in old.infolist():

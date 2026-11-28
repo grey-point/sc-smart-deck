@@ -802,27 +802,21 @@ async function createPluginTransfer(){if(dirty)commitDesign(false);const configu
   }
  }
  const atlas={};for(const [size] of fonts){atlas[String(size)]={};for(const [ch,g] of Object.entries(ASSETS.metricGlyphs.glyphs)){const advance=ch==='.'?14:ASSETS.metricGlyphs.advance;atlas[String(size)][ch]={w:g.w,h:55,dx:(advance-g.w)/2,dy:-27.5,advance,alpha:g.alpha};}}
- files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.1.9 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});return {blob:zipPack(files),states:metadata.states.length,functions:metadata.functions.length};
+ files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.1.9 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});return {blob:zipPack(files),files,metadata,atlas,states:metadata.states.length,functions:metadata.functions.length};
 }
-// Use the same transfer and certified bridge for local and standalone workflows.
+// No server, manual transfer or Python installation on the user's machine.
 async function exportPluginBridge(){
- const button=$('exportBridge'),token=document.querySelector('meta[name="sc-local-generator"]')?.content;
+ const button=$('exportBridge');
  if(button.disabled)return;
  const label=button.textContent;
- button.disabled=true;button.textContent=token?'Generating…':'Exporting…';
- notify(token?'Generating local plugin package…':'Preparing plugin transfer…');
+ button.disabled=true;button.textContent='Generating…';
+ notify('Generating plugin…');
  try{
   const transfer=await createPluginTransfer();
   if(!transfer)return;
-  if(token){
-   const response=await fetch('/generate-plugin',{method:'POST',headers:{'Content-Type':'application/zip','X-SC-Generator-Token':token},body:transfer.blob});
-   if(!response.ok)throw Error((await response.text()).slice(0,200)||'Local builder failed');
-   download(await response.blob(),'SC-Smart-Deck-v0.2.43.5-Button-Studio.streamDeckPlugin');
-   notify(`Plugin package generated: ${transfer.states} states across ${transfer.functions} functions.`);
-  }else{
-   download(transfer.blob,'SC-Button-Studio-v2.1.9-to-Plugin.zip');
-   notify(`Plugin transfer exported: ${transfer.states} custom states across ${transfer.functions} functions.`);
-  }
+  const installer=await generateBrowserInstaller(transfer);
+  download(installer,'SC-Smart-Deck-v0.2.43.5-Button-Studio.streamDeckPlugin');
+  notify(`Plugin generated: ${transfer.states} states across ${transfer.functions} functions.`);
  }finally{button.disabled=false;button.textContent=label;}
 }
 function migrateNumericLayouts(){
@@ -846,5 +840,5 @@ function enforceFontBaseline218(){
  for(const item of project.legacy||[])if(item?.design)item.design.fontSize=EDITABLE_LABEL_FONT_PX;
  project.fontBaseline218=true;saveProject();
 }
-function initial(){if(document.querySelector('meta[name="sc-local-generator"]')){$('exportBridge').textContent='Generate plugin';$('exportBridge').title='Generate a new local installation package without installing it.';}renderDeploymentSummary();migrateNumericLayouts();migrateSavedLegacy();enforceFontBaseline218();updateCounts();wire();const fn=getFunction(selectedFunction);if(fn?.kind==='metric')selectState(selectedFunction,'caution');else selectState('gear','on');document.fonts.load('34px "UAV OSD Sans Mono Embedded"').then(scheduleDraw).catch(()=>notify('Exact UAV OSD Sans Mono font could not load.'));}
+function initial(){$('exportBridge').title='Generate a new Stream Deck installer directly in your browser; does not install it.';renderDeploymentSummary();migrateNumericLayouts();migrateSavedLegacy();enforceFontBaseline218();updateCounts();wire();const fn=getFunction(selectedFunction);if(fn?.kind==='metric')selectState(selectedFunction,'caution');else selectState('gear','on');document.fonts.load('34px "UAV OSD Sans Mono Embedded"').then(scheduleDraw).catch(()=>notify('Exact UAV OSD Sans Mono font could not load.'));}
 initial();

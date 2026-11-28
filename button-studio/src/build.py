@@ -20,10 +20,24 @@ def source_text(name):
     encoded = ''.join(p.read_text(encoding='ascii') for p in chunks)
     return gzip.decompress(base64.b64decode(encoded, validate=True)).decode('utf-8')
 
+def prepared_plugin_data():
+    import hashlib, io, json, sys, zipfile
+    sys.path.insert(0, str(ROOT.parent / 'bridge'))
+    from apply_button_studio import prepared_runtime
+    original = (ROOT.parent.parent / 'recovery' / 'SC-Smart-Deck-v0.2.43-LIVE.zip').read_bytes()
+    assert hashlib.sha256(original).hexdigest() == '64dacfa9af69b813c7182a8583914da843bc8a89acb683d62dba627df33dd21c'
+    with zipfile.ZipFile(io.BytesIO(original)) as outer:
+        with zipfile.ZipFile(io.BytesIO(outer.read('com.jbj.sc-smart-deck.streamDeckPlugin'))) as old:
+            additions = prepared_runtime(old)
+            entries = {name: old.read(name) for name in old.namelist()}
+            entries.update(additions)
+            return json.dumps({'format':'SC-STUDIO-PREPARED-RUNTIME','version':'0.2.43.5','files':[[name,base64.b64encode(data).decode('ascii')] for name,data in sorted(entries.items())]},separators=(',',':'))
+
 html = source_text('index.template.html')
 replacements = {
     '__CSS__': source_text('style.css'),
-    '__SCRIPT__': source_text('numeric-compositor.js') + '\n' + source_text('app.js'),
+    '__SCRIPT__': source_text('numeric-compositor.js') + '\n' + source_text('browser-generator.js') + '\n' + source_text('app.js'),
+    '__PLUGIN_BASE__': prepared_plugin_data(),
     '__CATALOG__': source_text('catalog.json'),
     '__DEPLOYMENT__': source_text('deployment.json'),
     '__DEPLOYMENT_ARTWORK__': source_text('deployment-artwork.json'),

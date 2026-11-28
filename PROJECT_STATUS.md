@@ -11,5 +11,5 @@
 
 See REQUIREMENTS.md and docs/Studio-Plugin-Contract.md for remaining visual/UX requirements and scope. Hardware testing remains outstanding. Local personalized design data can be imported from an existing Studio project backup.
 
-## Integrated generator milestone
-Development branch feat/studio-integrated-generator: local Python launcher + Generate plugin action using the same validated transfer and builder. No second renderer, no manual intermediate files. Stable loopback origin (8765) chosen for browser saves; moving from old file:// or hosted origin requires one-time project import if customized. Standalone HTML export preserved. Python 3.10+ required. CI one-click download and archive/origin rejection tests pending. No deployment/installation.
+## Web delivery milestone
+Owner rejected local launcher as user workflow. Browser-native packaging now uses build-time prepared runtime from the existing bridge, same Studio artwork/metadata, and existing ZIP writer. No user Python or service. Local prototype retained in history only; independent reference bridge remains. Browser-vs-reference full package equivalence test added; CI pending. Hosting requires protected permanent URL because the bundle includes original graphics/font and runtime/profile artifacts.

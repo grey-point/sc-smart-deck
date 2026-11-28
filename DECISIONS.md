@@ -22,3 +22,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Owner approved promoting validated recovered development baseline to main. No production release, installation, or deletion. Use a single new branch for integrated generator.
 
 - Integrated generator uses a standard-library local Python service (stable loopback port 8765) instead of duplicating builder code in JavaScript or publishing an external backend. Python prerequisite and origin migration documented. Existing standalone flow remains.
+
+- Owner rejected local launcher user workflow. Replace it with browser-native packaging; share the exact runtime preparation function, retain independent Python reference for validation. Hosted delivery must not publicly expose private assets. Local prototype superseded in history.

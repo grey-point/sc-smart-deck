@@ -1,0 +1,30 @@
+// Browser packaging only. Runtime patching is performed once at build time by
+// the same verified Python bridge; all artwork comes from the Studio transfer.
+function base64Bytes(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);}
+function fromBase64Bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+async function generateBrowserInstaller(transfer){
+ if(!globalThis.crypto?.subtle||typeof CompressionStream!=='function')throw Error('Use a current browser over HTTPS to generate plugins.');
+ const base=JSON.parse(document.getElementById('dataPluginBase').textContent);
+ if(base.format!=='SC-STUDIO-PREPARED-RUNTIME'||base.version!=='0.2.43.5')throw Error('Invalid prepared runtime');
+ const {metadata,atlas,files}=transfer;
+ if(metadata.pluginVersion!=='0.2.43'||metadata.functions.length>100||metadata.states.length>1000)throw Error('Incompatible transfer');
+ const byName=new Map(files.map(x=>[x.name,x.data]));
+ if(byName.size!==files.length)throw Error('Duplicate transfer file');
+ const functions=new Map(metadata.functions.map(f=>[f.id,f]));
+ if(functions.size!==metadata.functions.length)throw Error('Duplicate function');
+ const compiled={format:'SC-BUTTON-STUDIO-PLUGIN-COMPILED',version:1,studioVersion:metadata.studioVersion,functions:metadata.functions,states:{},glyphs:atlas};
+ for(const item of metadata.states){
+  const key=item.functionId+'::'+item.state,fn=functions.get(item.functionId);
+  if(!fn||Object.hasOwn(compiled.states,key)||!/^[a-z0-9_-]{1,60}$/.test(item.state))throw Error('Invalid or duplicate state');
+  const bytes=byName.get(item.file),raw=byName.get(item.rgbaFile);
+  if(!(bytes instanceof Uint8Array)||!(raw instanceof Uint8Array)||bytes.length>2000000||raw.length>2000000)throw Error('Invalid state artwork');
+  if(item.dynamic&&(fn.kind!=='metric'||item.dynamic.fontSize<15||item.dynamic.fontSize>70||!atlas[String(item.dynamic.fontSize)]))throw Error('Invalid numeric configuration');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+  compiled.states[key]={hash:digest.slice(0,24),png:'data:image/png;base64,'+base64Bytes(bytes),rgbaZ:base64Bytes(raw),dynamic:item.dynamic};
+ }
+ const entries=base.files.map(([name,data])=>({name,data:fromBase64Bytes(data)}));
+ const path='com.jbj.sc-smart-deck.sdPlugin/bin/studio-render-data.json';
+ if(entries.some(e=>e.name===path))throw Error('Unexpected existing render data');
+ entries.push({name:path,data:JSON.stringify(compiled)});
+ return zipPack(entries);
+}

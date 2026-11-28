@@ -124,9 +124,17 @@ def run():
             previews.extend(custom_previews)
 
             # The shipped transfer includes quantum, atmosphere and shared missing states.
+            # Generate the same internal transfer for the independent reference bridge.
             with page.expect_download(timeout=180000) as dl:
-                page.locator('#exportBridge').click()
+                page.evaluate("async()=>{const t=await createPluginTransfer();download(t.blob,'reference.zip')}")
             dl.value.save_as(str(transfer))
+            # Actual user workflow: no local service or manual transfer.
+            with page.expect_download(timeout=240000) as dl:
+                page.locator('#exportBridge').click()
+            browser_package=out/dl.value.suggested_filename
+            dl.value.save_as(str(browser_package))
+            assert browser_package.suffix=='.streamDeckPlugin'
+
             assert not errors, errors
             browser.close()
         with zipfile.ZipFile(transfer) as z:
@@ -192,6 +200,25 @@ console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));"
                 actual_pixels=decode_png(base64.b64decode(result_png.split(',',1)[1]))
                 assert expected_pixels==actual_pixels,(case['id'],case['value'],case['state'],sum(a!=b for a,b in zip(expected_pixels,actual_pixels)))
             print(f'{len(previews)} native and custom-sized numeric previews matched derived runtime pixel-for-pixel.')
+        # Independent equivalence proof: every runtime/profile file is identical;
+        # compiled state metadata and decompressed raw pixel buffers agree.
+        with zipfile.ZipFile(browser_package) as actual, zipfile.ZipFile(result) as reference:
+            assert actual.testzip() is None
+            assert set(actual.namelist())==set(reference.namelist())
+            compiled_path=prefix+'bin/studio-render-data.json'
+            for name in reference.namelist():
+                if name!=compiled_path:
+                    assert actual.read(name)==reference.read(name),name
+            x=json.loads(actual.read(compiled_path));y=json.loads(reference.read(compiled_path))
+            assert x.keys()==y.keys()
+            for k in x:
+                if k!='states':assert x[k]==y[k],k
+            assert x['states'].keys()==y['states'].keys()
+            for k,v in x['states'].items():
+                w=y['states'][k]
+                assert zlib.decompress(base64.b64decode(v['rgbaZ']))==zlib.decompress(base64.b64decode(w['rgbaZ'])),k
+                assert {a:b for a,b in v.items() if a!='rgbaZ'}=={a:b for a,b in w.items() if a!='rgbaZ'},k
+        print('Browser one-click installer matches independent Python bridge: all runtime files, metadata, artwork and raw pixels.')
         print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
         # Check that the bridge refuses a changed plugin with the same declared version,
         # and rejects duplicate state IDs or inconsistent raw buffers from transfers.
