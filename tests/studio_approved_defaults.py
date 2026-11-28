@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'button-studio/src/approved-defaults.json'
 PREFIX='com.jbj.sc-smart-deck.sdPlugin/'
-EXPECTED_SHA='9cad30d92c7428aeba4f347730bead46d902e60a29ccebe30fd2627b83c06f85'
+EXPECTED_SHA='b4e3d4652e30ffc57c32ac5526a6e34cee651c929e09dfcb2db1c5f0a5f74778'
 
 def run():
     assert hashlib.sha256(SOURCE.read_bytes()).hexdigest()==EXPECTED_SHA

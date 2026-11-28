@@ -1,7 +1,7 @@
 {
   "format": "SC-BUTTON-STUDIO-PROJECT",
   "version": 2,
-  "savedAt": "2026-11-28T04:27:10.685Z",
+  "savedAt": "2026-11-28T04:29:35.711Z",
   "project": {
     "version": 2,
     "designs": {
@@ -9610,7 +9610,7 @@
         "borderColor": "#FE0000",
         "hollowExteriorColor": "#FFFFFF",
         "hollowInnerColor": "#FFFFFF",
-        "interiorColor": "#FFFFFF",
+        "interiorColor": "#FEFE00",
         "backgroundTreatment": "black",
         "stripeColor": "#FE0000",
         "folderForegroundColor": "#FFFFFF",

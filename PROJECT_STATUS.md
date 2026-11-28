@@ -34,3 +34,6 @@ Both v2.2.1 repair runs 46102696882 and 46102692681 passed. Confirmed all 360 pr
 
 ## Updated approved defaults, Nov 27 23:27 ET
 Both v2.2.2 installer/profile export validation runs (46103418381, 46103412536) passed. Owner supplied SC-Button-Studio-v2.2.1-Backup-2026-11-28T04-27-10-685Z.json; exact blob 60695d2426507f59e1fd78a38041ef0c2675d259; SHA256 9cad30d92c7428aeba4f347730bead46d902e60a29ccebe30fd2627b83c06f85. New authoritative default set: 373 designs (344 plugin states, 26 conventional profile buttons, 3 unassigned custom folders). 13 additions (10 conventional buttons and 3 atmosphere states), 3 revisions, no removals. Palettes updated; threshold families and all other non-design settings unchanged. All IDs validated against catalog/profile audit. Preserve earlier source in Git history. Updated tests; new snapshot validation pending.
+
+### Revised owner backup, Nov 27 23:29 ET
+Exact backup saved 2026-11-28T04:29:35.711Z supersedes the 23:27 snapshot. Blob 9940e9fec9969b4cafdedabe5a5a2072b8e94ce7; SHA256 b4e3d4652e30ffc57c32ac5526a6e34cee651c929e09dfcb2db1c5f0a5f74778. All 373 designs and settings retained. Sole semantic change: breathable::off interiorColor #FFFFFF -> #FEFE00. No generator, threshold, palette, layout or assignment changes. Validation pending.

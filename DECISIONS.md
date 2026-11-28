@@ -38,3 +38,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - v2.2.2: give generated installers distinct monotonically increasing versions and provide explicit profile export. Do not guess folder placement, change routing identity, or overwrite installed profile data.
 
 - Supersede prior 360-design snapshot with exact owner backup saved 2026-11-28T04:27:10.685Z; 373 designs. Preserve existing generator behavior and validate all 26 assigned profile images.
+
+- Owner backup saved 2026-11-28T04:29:35.711Z supersedes the previous 373-design snapshot; unbreathable atmosphere interior yellow. Preserve exact bytes and earlier history.
