@@ -41,7 +41,8 @@ jobs:
         run: npm test
 
   studio-browser-transfer:
-    runs-on: ubuntu-latest
+    # Playwright 1.51 predates ubuntu-26.04; pin its supported runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

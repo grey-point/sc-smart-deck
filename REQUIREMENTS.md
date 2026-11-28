@@ -11,3 +11,9 @@ This is a recovery snapshot, not an authorization to implement. Preserve the exi
 - Do not alter the personalized Auto Pages profile or install anything on the user's device as part of recovery. Preserve local designs using backup/import.
 
 - Recovered v2.1.8 archive and v2.1.9 catalog confirm both fuel families use caution <=75, warning <=50, critical <=25. G-force approved >5 remains different from catalog >=5; track as correction, not baseline change.
+
+## Recovered conversation decisions
+- Hollow Thick black gap, exact Thin exterior/Thick inner-square; no stripes; independent border colors and text/graphic color. Preserve existing Thin and Thick geometry. Historical shared-edge inner rails were derived, not original supplied artwork. Audit type and color as well as geometry; no design changes during audit.
+- Atmosphere: ATMO / SAFE, ATMO / DNGR, ATMO / DATA. Metric no-data uses proper shell with dark-gray striped thick border and DATA. Folder rear color masked outside white outline; new folders have no default symbol. Auto Pages filter must include effective landing gear assignments.
+- Studio is visual authority, final integrated Generate Plugin workflow consumes Studio assets/config without reinterpreting designs; no separate mandatory user visual-review stage. Automated fidelity tests are engineering gates, not an additional user step.
+- User previously requested adding/removing default swatches. v1.2.1 implemented independent editable border/interior palettes; v2.1.9 source has fixed PALETTE and custom hex, no palette add/remove UI. Recover this requirement as a potential regression, not permission to implement during freeze.
