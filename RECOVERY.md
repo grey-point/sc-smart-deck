@@ -8,7 +8,7 @@
 | migration/v0.2.43-authoritative | 66d689ca367dbe68c40591443363220902427d36 | +2/-3 | Preserve; importer/packager only, no v0.2.43 source import |
 | feat/icon-studio-v1-2-1 | ccb55e24002daf327b3f253c752ced78e0140bd2 | +2/-8 | Preserve; legacy PR 12, compare useful unique fixes before retiring |
 
-GitHub API returned four branches, all reported unprotected, 17 PR records (two open), zero releases, zero tag refs. Historical merged PRs record Icon Studio v1/v1.1 (#7/#8), plugin progression v0.2.1–v0.2.8, and Button Studio publishing source (#18). Main recursive tree was not truncated. No history removed.
+GitHub API returned four branches, all reported unprotected, 16 PR records (two open), zero releases, zero tag refs. Historical merged PRs record Icon Studio v1/v1.1 (#7/#8), plugin progression v0.2.1–v0.2.8, and Button Studio publishing source (#18). Main recursive tree was not truncated. No history removed.
 
 ## Asset inventory / authority matrix
 
