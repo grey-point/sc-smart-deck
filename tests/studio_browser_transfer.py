@@ -25,6 +25,30 @@ def run():
             for digest,src in original:
                 assert hashlib.sha256(base64.b64decode(src.split(',',1)[1])).hexdigest()==digest, digest
             print(f'{len(original)} unique profile artwork hashes verified in built HTML.')
+            # Audit actual border compositing independently of title/symbol art.
+            border=page.evaluate("""async () => {
+              const fn=getFunction('gear'),c=document.createElement('canvas');
+              const d={...defaultDesign,mode:'editable',text:'',symbolId:'',sourceId:'',backgroundTreatment:'black',borderColor:'#FFFFFF',hollowExteriorColor:'#00FE00',hollowInnerColor:'#FE0000'};
+              const canvas=()=>{const x=document.createElement('canvas');x.width=x.height=288;return x;};
+              const render=async style=>{const x={...d,borderStyle:style};await prepareExportImages(fn,x,'on');drawDesign(c,fn,x,'on',null);return c.getContext('2d').getImageData(0,0,288,288).data;};
+              const mask=async name=>{const src=ASSETS.frames[name].full,im=loadImage(src);await im.decode();const x=canvas(),g=x.getContext('2d');g.drawImage(im,0,0,288,288);return g.getImageData(0,0,288,288).data;};
+              const thin=await render('thin'),thick=await render('thick'),hollow=await render('hollow-thick');
+              const outer=await mask('border_thin'),inner=await mask('border_hollow_inner'),striped=await mask('border_thick');
+              let outerPixels=0,innerPixels=0,overlap=0,blackGapPixels=0,innerOutsideThick=0,unexpected=0;
+              for(let k=0;k<hollow.length;k+=4){
+                const o=outer[k+3],i=inner[k+3],t=striped[k+3];
+                if(o)outerPixels++;if(i)innerPixels++;if(o&&i)overlap++;
+                if(i&&!t)innerOutsideThick++;
+                if(!o&&!i){if(hollow[k]||hollow[k+1]||hollow[k+2])unexpected++;else if(t)blackGapPixels++;}
+                if(o===255&&!i&&(hollow[k]!==0||hollow[k+1]!==254||hollow[k+2]!==0))unexpected++;
+                if(i===255&&(hollow[k]!==254||hollow[k+1]!==0||hollow[k+2]!==0))unexpected++;
+                if(thin[k]!==o||thick[k]!==t)unexpected++;
+              }
+              return {outerPixels,innerPixels,overlap,blackGapPixels,innerOutsideThick,unexpected};
+            }""")
+            assert border['outerPixels']>0 and border['innerPixels']>0 and border['blackGapPixels']>0,border
+            assert border['unexpected']==0,border
+            print('Border mask audit:',json.dumps(border,sort_keys=True))
             # Edit a disposable project via the actual UI, then reload to test persistence.
             page.evaluate("selectState('gear','on')")
             page.locator('#editText').fill('GEAR\\nTEST')

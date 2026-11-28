@@ -27,3 +27,23 @@ test('identical metric shells with different numeric colors and positions cannot
   }
  }finally{rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('custom annunciators preserve baseline flash timing and blank-frame fallback',async()=>{
+ const tmp=mkdtempSync(join(tmpdir(),'studio-flash-'));
+ try{
+  copyFileSync(new URL('../button-studio/bridge/studio-runtime.js',import.meta.url),join(tmp,'runtime.mjs'));
+  const states=Object.fromEntries(['minor','major','minor_flash','major_flash','nominal','no_data'].map(s=>['warning_pwr::'+s,{hash:s,png:'fixture:'+s,dynamic:null}]));
+  writeFileSync(join(tmp,'studio-render-data.json'),JSON.stringify({format:'SC-BUTTON-STUDIO-PLUGIN-COMPILED',version:1,functions:[],states,glyphs:{}}));
+  const {studioWarning}=await import(pathToFileURL(join(tmp,'runtime.mjs')).href);
+  assert.equal(studioWarning('pwr','MINOR FLASH','minor'),'fixture:minor_flash');
+  assert.equal(studioWarning('pwr','MINOR FLASH','blank_yellow'),null);
+  assert.equal(studioWarning('pwr','MAJOR FLASH','major'),'fixture:major_flash');
+  assert.equal(studioWarning('pwr','MAJOR FLASH','blank_red'),null);
+  assert.equal(studioWarning('pwr','MINOR FLASH'),null,'missing phase cannot suppress baseline timing');
+  assert.equal(studioWarning('pwr','MINOR','minor'),'fixture:minor');
+  assert.equal(studioWarning('pwr','MAJOR','major'),'fixture:major');
+  assert.equal(studioWarning('pwr','NOMINAL','nominal'),'fixture:nominal');
+  assert.equal(studioWarning('pwr',null,'unknown'),'fixture:no_data');
+  assert.equal(studioWarning('wpn','MAJOR FLASH','major'),null);
+ }finally{rmSync(tmp,{recursive:true,force:true});}
+});

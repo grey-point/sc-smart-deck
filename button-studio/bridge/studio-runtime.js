@@ -53,7 +53,13 @@ function testRule(v,r){const t=Number(r.value);return r.op==='lt'?v<t:r.op==='lt
 function metricState(fn,value,pluginSeverity){if(value===null||!Number.isFinite(value)||(['decoys','noise'].includes(fn.metric)&&(!Number.isInteger(value)||value<0)))return 'no_data';if(Array.isArray(fn.rules)){for(let i=fn.rules.length-1;i>=0;i--)if(testRule(value,fn.rules[i]))return fn.rules[i].id;return 'normal';}return pluginSeverity==='orange'?'warning':pluginSeverity||'normal';}
 export function studioMetric(metric,value,pluginSeverity){const id='metric_'+metric,fn=funcs.get(id);if(!fn)return null;const state=metricState(fn,value,pluginSeverity);const item=readableState(id,state);if(!item)return null;return output(item,value,fn)||((state!=='no_data'&&readableState(id,'no_data'))?output(readableState(id,'no_data')):null);}
 const warningMap={'NOMINAL':'nominal','OFF':'off','MINOR FLASH':'minor_flash','MINOR':'minor','MAJOR FLASH':'major_flash','MAJOR':'major'};
-export function studioWarning(warning,value){const id='warning_'+warning,item=readableState(id,warningMap[value]||'no_data');return item?output(item):null;}
+// The plugin owns warning phase timing. No Studio override may hide a blank phase.
+export function studioWarning(warning,value,frame){
+ const state=warningMap[value]||'no_data';
+ if((state==='minor_flash'&&frame!=='minor')||(state==='major_flash'&&frame!=='major'))return null;
+ const id='warning_'+warning,item=readableState(id,state);
+ return item?output(item):null;
+}
 export function studioState(id,state){const item=readableState(id,state==='moving'?'updating':state);return item?output(item):null;}
 export const studioInfo=Object.freeze({available:!!DATA,version:DATA?.studioVersion||null,overrides:states.size});
 

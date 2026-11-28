@@ -136,7 +136,12 @@ def main():
         if code.count(oldmetric)!=1:raise ValueError('Numeric-render hook not found')
         code=code.replace(oldmetric,newmetric,1)
         oldwarn="const value=telemetry?.warning(warning);return renderWarning(warning,value||'unknown');"
-        newwarn="const value=telemetry?.warning(warning);const studio=studioWarning(warning,value);return studio||renderWarning(warning,value||'unknown');"
+        newwarn="const value=telemetry?.warning(warning);const now=Date.now();const studio=studioWarning(warning,value,warningFrame(warningVisual(value),now));return studio||renderWarning(warning,value||'unknown',now);"
+        # Preserve the baseline phase clock for fallback/blank frames as well.
+        warning_signature="function renderWarning(id,value){"
+        warning_phase="const visual=warningFrame(warningVisual(value));"
+        if code.count(warning_signature)!=1 or code.count(warning_phase)!=1:raise ValueError('Warning phase hook not found')
+        code=code.replace(warning_signature,"function renderWarning(id,value,now=Date.now()){",1).replace(warning_phase,"const visual=warningFrame(warningVisual(value),now);",1)
         if code.count(oldwarn)!=1:raise ValueError('Annunciator hook not found')
         code=code.replace(oldwarn,newwarn,1)
         oldend="return imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"

@@ -19,3 +19,5 @@ Run 46089443024: full inherited suite 32/32 passed after correcting obsolete ass
 Pinned browser runner passed in both 46089530135 and 46089526070 (104 state templates / 48 functions, 330 embedded audit image hashes, raw/PNG equality, persistence, isolated bridge package). Added adversarial bridge tests and cache/classifier unit test; rerun pending. No physical hardware testing or general pixel-parity certification yet.
 
 Bridge hardening CI passed twice. Added browser-to-adapter deployed-metric pixel equality probes across boost, hydrogen, quantum and G-force; native defaults only. Test results pending. No change to archived runtime.
+
+Added warning phase adapter regression and actual browser border mask compositing audit; CI pending. Native metric commit ea121b5 baseline and inherited jobs passed, browser pending at checkpoint.

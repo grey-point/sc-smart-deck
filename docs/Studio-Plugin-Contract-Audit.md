@@ -36,3 +36,5 @@ C12: v1.2.1 provided editable independent swatch palettes; current Studio fixed 
 
 ## Native transfer fix (candidate)
 C03/C06/C07 tests passed in 46089796711 and 46089791239. C04: per-design assets decoded before transfer; C05: deployed 55px template-only rendering must use requested severity blank shell, not missing-data shell. Adapter uses the Studio native integer glyph compositor for this path, including actual rounding/precision and width limits. Explicit empty rule arrays mean no bands. New actual browser vs derived-runtime pixel comparisons are required; not yet passed. Editable/non-native glyph parity and warning animation still unresolved. No intentional visual changes.
+
+C08 candidate: preserve original annunciator phase timing by passing actual warningFrame result and using identical timestamp for baseline fallback. Blank phases never overridden. Power blank phases unchanged. Unit tests pending; full mocked telemetry timing test for derived runtime still outstanding. Border mask audit checks compositing/black gap and reports shared pixels; source history and geometry comparison remain separate.

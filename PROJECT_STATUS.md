@@ -30,3 +30,5 @@ See docs/Studio-Plugin-Contract-Audit.md for findings. Exact-byte and browser/br
 Legacy PR #12 reviewed against v2.1.9: gallery, custom text and striped backgrounds carried forward; editable palette management appears absent. Preserve legacy branch and log as regression candidate. Recovered border/atmosphere/folder requirements added to REQUIREMENTS.md.
 
 Native default numeric export had an actual bug: null template sample selected missing-data shell. Candidate fix renders selected blank severity shell and uses native 55px integer compositor in the derived runtime; Studio preview path unchanged. Explicit empty threshold rules now respected. Export assets awaited before drawing. New pixel parity CI pending; no release.
+
+Warning flash handoff now uses original runtime phase clock, falls back to original blank frames, and never replaces flashing warning with a continuous customized image. Added adapter phase regression and browser border mask audit. Existing baseline and inherited suite passed at ea121b5; native metric browser parity still pending when this change committed. No baseline runtime or border artwork changes.
