@@ -40,3 +40,10 @@ Importer records expected **outer installer SHA-256** `64dacfa9af69b813c7182a858
 3. Recover all accepted v2.1.10 border geometry decisions; current renderer has not been visually validated.
 4. Review older PR's seven changed files for unique useful assets/behavior; keep history until approval.
 5. Build final canonical artifact contract, test reproducibility, hardware and profile behavior, release gates.
+
+## Recovered owner-supplied Studio v2.1.8 ZIP (2026-11-27)
+- Filename: SC-Smart-Deck-Button-Studio-v2.1.8(1).zip; 25,284,811 bytes; SHA-256 `81e3648f4c4eca3eacda7e6725578b7e7cba2ea6cf618c9e6ecf843ea5ea8b4e`. ZIP CRC integrity passed; 370 entries.
+- Independently verified all 330 audit PNG SHA-256 hashes match the full registry exactly. Catalog (83), artwork manifest (823), and R5 reconciliation file have byte-identical Git blob IDs to main. Source and standalone HTML included; separate font file omitted, embedded in HTML. Do not distribute font.
+- Audit report identifies original R5 and plugin 0.2.43, 224 actions/22 pages, 57 plugin keys/41 functions, 167 saved PNGs, 322 runtime source paths, 99 metric shells. These are historical audit results; no rerun of browser or hardware tests here.
+- Threshold audit JSON records 1672 comparisons, zero mismatches; text-layer sweep records 50 states, zero outside-text changes. README records fixed 34px text, separate 55px numeric glyphs, both fuel families normal/caution <=75/warning <=50/critical <=25/no data, one-time migration, and tested bridge output 0.2.43.5. Four power-life/gravity source states excluded from automatic text decomposition. Preserve originals.
+- ZIP contains neither original installer/profile nor personalized Studio project backup. It is a historical Studio distribution, not those inputs. Owner should retain original ZIP; raw archive not uploaded to GitHub in this session. v2.1.9 remains candidate baseline; no rollback.
