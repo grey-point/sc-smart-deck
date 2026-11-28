@@ -42,3 +42,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Owner backup saved 2026-11-28T04:29:35.711Z supersedes the previous 373-design snapshot; unbreathable atmosphere interior yellow. Preserve exact bytes and earlier history.
 
 - Supersede previous defaults with exact owner backup saved 2026-11-28T05:18:28.190Z. Preserve all artwork and rules as supplied; no inferred corrections.
+
+- Lock the owner-approved 2026-11-28 pair: Button Studio 2.2.2 source at 71aae396 and generated installer 0.3.331.9865. Preserve exact backup and binary, register checksums and recovery location; no design changes.

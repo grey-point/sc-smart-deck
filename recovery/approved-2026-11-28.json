@@ -1,0 +1,36 @@
+{
+  "approved": "2026-11-28",
+  "source_commit": "71aae396240f43d2f2f023627c62580d35d3ada9",
+  "studio_version": "2.2.2",
+  "backup": {
+    "filename": "SC-Button-Studio-v2.2.2-Backup-2026-11-28T05-18-28-190Z.json",
+    "source_path": "button-studio/src/approved-defaults.json",
+    "bytes": 413779,
+    "sha256": "6c47b253bf74c183d4f3d15283fc316bb76c989f11fb2ee652fb271d64a38773",
+    "git_blob": "b3a5282a8082e803d3cb38205dbffd839eff91da",
+    "library_file_id": "libfile_9febcd708f188191be6f7c8904fe1ca1",
+    "designs": 379,
+    "rule_families": 11
+  },
+  "installer": {
+    "filename": "SC-Smart-Deck-v0.3.331.9865-Button-Studio.streamDeckPlugin",
+    "version": "0.3.331.9865",
+    "bytes": 12161876,
+    "sha256": "ed281371f4e225ce382af08099283db3c4337fe168374c516498b77941937942",
+    "git_blob_digest": "190138afafa9470ee79ee8813c0cc4a313458fd8",
+    "library_file_id": "libfile_3c7f68f655c08191a435a82d5b7491d2",
+    "profile_sha256": "a3222a7f8b1f044351ef9da4ebf319d20b168368ab2a80664a5f28f2d5a986b9",
+    "compiled_data_sha256": "ced120ccca30595f3cfa4869cd288f064d5b83a347a411f6cea9016d13fdeee3",
+    "compiled_states": 373,
+    "required_configured_states": 350
+  },
+  "validation": {
+    "ci_runs": [
+      46111864041,
+      46111860503
+    ],
+    "result": "success",
+    "checks": "Both archives pass integrity; all 350 configured states present; all 11 customized threshold rules identical; profile name Star Citizen - Auto Pages. Owner approves pair. No independent per-pixel or hardware certification."
+  },
+  "archive_note": "Exact binary retained in private personal Library, not committed to GitHub because available GitHub connector cannot upload binary from local file. GitHub retains exact JSON, source, checksums, and this recovery manifest."
+}
