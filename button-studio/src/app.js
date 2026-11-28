@@ -320,7 +320,7 @@ function pluginMetricText(fn,value){
  if(!/^-?\d+(?:\.\d+)?$/.test(str)||str.length>6||(!PLUGIN_FLIGHT_METRICS.has(id)&&str.length>5))return null;
  return str;
 }
-function drawNativeMetric(g,fn,d,st,sample,issues){
+function drawNativeMetric(g,fn,d,st,sample,issues,templateOnly=false){
  const sourceFn=d.deployedArtFunction||fn.id,metric=sourceFn.startsWith('metric_')?sourceFn.slice(7):fn.metric;
  const stateId=d.deployedArtState||st;
  const nativeShell=ASSETS.metricRuntimeShells?.[metric];
@@ -329,11 +329,11 @@ function drawNativeMetric(g,fn,d,st,sample,issues){
  const ruleLevel=rule?({'#FEFE00':'caution','#FE7E00':'orange','#FE0000':'critical'})[String(rule.color||'').toUpperCase()]:null;
  const level=({normal:'normal',caution:'caution',warning:'orange',critical:'critical',no_data:'unknown'})[stateId]||ruleLevel||'normal';
  const text=sample===null?'DATA':pluginMetricText(fn,sample);
- const useUnknown=sample===null||text===null;
+ const useUnknown=!templateOnly&&(sample===null||text===null);
  const src=nativeShell[useUnknown?'unknown':level]||nativeShell[level]||nativeShell.unknown;
  const im=readyImage(src);if(!im)return false;
  g.drawImage(im,0,0,288,288);
- if(useUnknown)return true;
+ if(useUnknown||templateOnly)return true;
  const atlas=ASSETS.metricGlyphs;
  const adv=[...text].map(c=>c==='.'?14:atlas.advance);
  const width=adv.reduce((sum,a)=>sum+a,0);
@@ -389,7 +389,7 @@ function drawMetricTitle(g,fn,d,issues){
   for(let j=0;j<m.chars.length;j++){const ch=m.chars[j];g.fillText(ch,x,y);x+=g.measureText(ch).width+(j===m.chars.length-1?0:d.tracking);}
  }
 }
-function drawDesign(canvas,fn,d,st,sample=null){if(!canvas||!fn||!d)return[];const g=canvas.getContext('2d',{willReadFrequently:true}),issues=[];canvas.width=canvas.height=288;g.clearRect(0,0,288,288);g.fillStyle='#000';g.fillRect(0,0,288,288);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+function drawDesign(canvas,fn,d,st,sample=null,templateOnly=false){if(!canvas||!fn||!d)return[];const g=canvas.getContext('2d',{willReadFrequently:true}),issues=[];canvas.width=canvas.height=288;g.clearRect(0,0,288,288);g.fillStyle='#000';g.fillRect(0,0,288,288);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  if(d.mode==='layered'){
   const layer=ASSETS.editableTextLayers?.[d.layerFunction]?.[d.layerState];
   const source=readyImage(layer?.base);
@@ -402,7 +402,7 @@ function drawDesign(canvas,fn,d,st,sample=null){if(!canvas||!fn||!d)return[];con
  }
  if(d.mode==='bitmap'){const image=readyImage(d.imageData);if(image){g.drawImage(image,0,0,288,288);return issues;}issues.push('Copied source bitmap is loading.');return issues;}
  if(d.mode==='deployed'){
-  if(fn.kind==='metric'&&d.valueFontSize===55&&d.valueY===181&&drawNativeMetric(g,fn,d,st,sample,issues))return issues;
+  if(fn.kind==='metric'&&d.valueFontSize===55&&d.valueY===181&&drawNativeMetric(g,fn,d,st,sample,issues,templateOnly))return issues;
   const source=readyImage(DEPLOYED_ART[d.deployedArtFunction||fn.id]?.[d.deployedArtState||st]?.src);
   if(source){g.drawImage(source,0,0,288,288);
    if(fn.kind==='metric'&&sample!==null&&Number.isFinite(sample))drawMetricNumber(g,fn,d,sample,issues);
@@ -726,6 +726,32 @@ function renderR5Action(a){
  const note=document.createElement('p');note.className='microhint';note.textContent='Original image bytes are preserved by SHA-256. Dynamic telemetry values and generated SVGs cannot be proven as one static screenshot without a live reading.';area.append(note);
 }
 function glyphFor(ch,size){const c=document.createElement('canvas');c.width=256;c.height=160;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#FFF';g.font=`${size}px 'UAV OSD Sans Mono Embedded'`;g.textBaseline='middle';g.textAlign='left';const ax=48,ay=78;g.fillText(ch,ax,ay);const pixels=g.getImageData(0,0,c.width,c.height).data;let x0=256,x1=-1,y0=160,y1=-1;for(let y=0;y<160;y++)for(let x=0;x<256;x++){if(pixels[(y*256+x)*4+3]>0){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}const adv=g.measureText(ch).width;if(x1<0)return {w:0,h:0,dx:0,dy:0,advance:adv,alpha:''};const arr=new Uint8Array((x1-x0+1)*(y1-y0+1));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)arr[(y-y0)*(x1-x0+1)+x-x0]=pixels[(y*256+x)*4+3];let str='';for(let i=0;i<arr.length;i+=8192)str+=String.fromCharCode(...arr.subarray(i,i+8192));return {w:x1-x0+1,h:y1-y0+1,dx:x0-ax,dy:y0-ay,advance:adv,alpha:btoa(str)};}
+// Resolve every source used by this particular design before drawing an export.
+async function prepareExportImages(fn,d,state){
+ const sources=new Set(),add=src=>{if(src)sources.add(src);};
+ if(d.mode==='layered')add(ASSETS.editableTextLayers?.[d.layerFunction]?.[d.layerState]?.base);
+ else if(d.mode==='bitmap')add(d.imageData);
+ else if(d.mode==='original')add(assetSrc(d.sourceId,'button'));
+ else if(d.mode==='deployed'){
+  add(DEPLOYED_ART[d.deployedArtFunction||fn.id]?.[d.deployedArtState||state]?.src);
+  if(fn.kind==='metric')for(const src of Object.values(ASSETS.metricRuntimeShells?.[(d.deployedArtFunction||fn.id).replace(/^metric_/,'')]||{}))add(src);
+ }else{
+  add(assetSrc(d.symbolId));
+  const names=d.borderStyle==='folder'?['border_folder_back','border_folder_foreground']:d.borderStyle==='hollow-thick'?['border_thin','border_hollow_inner']:d.borderStyle==='none'?[]:['border_'+d.borderStyle.replaceAll('-','_')];
+  if(d.backgroundTreatment==='striped')names.push('background_stripes');
+  if(d.backgroundTreatment==='illuminated')names.push('illum_panel');
+  for(const name of names)add(ASSETS.frames[name]?.full);
+ }
+ await Promise.all([...sources].map(async src=>{const img=loadImage(src);await img.decode();if(!img.naturalWidth)throw Error('Artwork failed: '+fn.id+' / '+state);}));
+}
+function nativeTransferMeta(fn,d,state){
+ const source=d.deployedArtFunction||fn.id,metric=source.replace(/^metric_/,'');
+ if(d.mode!=='deployed'||d.valueFontSize!==55||d.valueY!==181||!ASSETS.metricRuntimeShells?.[metric])return null;
+ const st=d.deployedArtState||state,rule=getRules(getFunction(source)||fn).find(r=>r.id===st);
+ const level=({normal:'normal',caution:'caution',warning:'orange',critical:'critical'})[st]||({'#FEFE00':'caution','#FE7E00':'orange','#FE0000':'critical'})[String(rule?.color||'').toUpperCase()]||'normal';
+ const flight=PLUGIN_FLIGHT_METRICS.has(metric);
+ return {layout:'native-55',precision:PLUGIN_METRIC_PRECISION[fn.metric]??0,maxLength:flight?6:5,maxWidth:flight&&level==='normal'&&!['hydrogen','boost','altitude','g_force','external_temp','radiation','intoxication','temp','health','hunger','oxygen','thirst'].includes(metric)?250:210};
+}
 async function exportPluginBridge(){if(dirty)commitDesign(false);const configured=new Map();for(const [key,d] of Object.entries(project.designs)){const split=key.lastIndexOf('::');if(split<0)continue;const id=key.slice(0,split),st=key.slice(split+2),fn=getFunction(id);if(!fn||!stateKeys(fn).includes(st)||!CATALOG.some(f=>f.id===id))continue;if(!configured.has(id))configured.set(id,{fn,states:{}});configured.get(id).states[st]=d;}
  for(const id of [...new Set([...Object.keys(project.rules),...Object.keys(project.temperatureUnits)])]){const fn=getFunction(id);if(fn?.kind==='metric'&&CATALOG.some(x=>x.id===id)){if(!configured.has(id))configured.set(id,{fn,states:{}});const target=configured.get(id);for(const st of stateKeys(fn))if(!target.states[st])target.states[st]=clone(designFor(fn,st));}}
  // Approved atmospheric readout policy is a complete function-family update.
@@ -761,7 +787,7 @@ async function exportPluginBridge(){if(dirty)commitDesign(false);const configure
  }
  await document.fonts.load('34px "UAV OSD Sans Mono Embedded"');const files=[],metadata={format:'SC-BUTTON-STUDIO-PLUGIN-BRIDGE',version:1,studioVersion:'2.1.9',pluginVersion:DEPLOYMENT.pluginVersion,sourceProfile:DEPLOYMENT.profileName,created:new Date().toISOString(),functions:[],states:[]},fonts=new Map();
  for(const [id,{fn,states}] of configured){metadata.functions.push({id,kind:fn.kind,runtime:fn.runtime||id,metric:fn.metric||null,warning:fn.warning||null,digits:fn.digits||0,unit:fn.unit||'',displayUnit:displayUnitFor(fn),displayTransform:isTemperature(fn)?(tempUnit(fn)==='F'?'c_to_f':'identity'):(fn.pluginDisplayTransform||'identity'),rules:fn.kind==='metric'?clone(getRules(fn)):[],rulesCustomized:Object.hasOwn(project.rules,id)});
-  for(const [state,d0] of Object.entries(states)){const d=cleanup(d0),dynamic=fn.kind==='metric'&&state!=='no_data'&&['editable','deployed'].includes(d.mode)&&d.text.includes('{{value}}');const copy=clone(d);if(dynamic)copy.text=d.text.split('\n').map(line=>line.includes('{{value}}')?'':line).join('\n');const src=assetSrc(copy.symbolId);if(src){const im=loadImage(src);if(!im?.complete||!im.naturalWidth){await new Promise((resolve,reject)=>{const image=new Image();image.onload=resolve;image.onerror=()=>reject(Error('Artwork failed: '+id));image.src=src;});}}const c=document.createElement('canvas');drawDesign(c,fn,copy,state,null);const bytes=new Uint8Array(await(await blobForCanvas(c)).arrayBuffer());const filename=`templates/${slug(id)}__${slug(state)}.png`;files.push({name:filename,data:bytes});const record={functionId:id,state,file:filename,dynamic:null};
+  for(const [state,d0] of Object.entries(states)){const d=cleanup(d0),dynamic=fn.kind==='metric'&&state!=='no_data'&&['editable','deployed'].includes(d.mode)&&d.text.includes('{{value}}');const copy=clone(d);if(dynamic)copy.text=d.text.split('\n').map(line=>line.includes('{{value}}')?'':line).join('\n');await prepareExportImages(fn,copy,state);const native=dynamic?nativeTransferMeta(fn,d,state):null;const c=document.createElement('canvas');drawDesign(c,fn,copy,state,null,!!native);const bytes=new Uint8Array(await(await blobForCanvas(c)).arrayBuffer());const filename=`templates/${slug(id)}__${slug(state)}.png`;files.push({name:filename,data:bytes});const record={functionId:id,state,file:filename,dynamic:null};
    // Transfer also carries the exact raw canvas buffer, deflate-compressed by
    // the browser. The local Python bridge can use it directly instead of
    // unfiltering 94 PNGs pixel-by-pixel. Older transfers still use PNG fallback.
@@ -771,7 +797,7 @@ async function exportPluginBridge(){if(dirty)commitDesign(false);const configure
     record.rgbaFile=`raw/${slug(id)}__${slug(state)}.z`;
     files.push({name:record.rgbaFile,data:deflated});
    }
-   if(dynamic){const pattern='{{value}}';record.dynamic={pattern,lineIndex:0,lineCount:1,textY:d.valueY,fontSize:d.valueFontSize,lineSpacing:1,tracking:0,color:d.interiorColor};if(!fonts.has(d.valueFontSize))fonts.set(d.valueFontSize,new Set());const chars=fonts.get(d.valueFontSize);for(const ch of '0123456789.-+%° Fm/s')chars.add(ch);for(const ch of pattern.replace(/\{\{value\}\}|\{\{unit\}\}/g,''))chars.add(ch);// No unit symbols are baked into live button typography.
+   if(dynamic){const pattern='{{value}}';record.dynamic={pattern,lineIndex:0,lineCount:1,textY:d.valueY,fontSize:d.valueFontSize,lineSpacing:1,tracking:0,color:d.interiorColor,...(native||{})};if(!fonts.has(d.valueFontSize))fonts.set(d.valueFontSize,new Set());const chars=fonts.get(d.valueFontSize);for(const ch of '0123456789.-+%° Fm/s')chars.add(ch);for(const ch of pattern.replace(/\{\{value\}\}|\{\{unit\}\}/g,''))chars.add(ch);// No unit symbols are baked into live button typography.
    }metadata.states.push(record);
   }
  }

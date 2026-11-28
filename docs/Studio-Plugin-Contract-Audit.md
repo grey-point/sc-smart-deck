@@ -33,3 +33,6 @@ C12: v1.2.1 provided editable independent swatch palettes; current Studio fixed 
 - C11 basic browser/bridge gate passed in both 46089530135 and 46089526070: 330 audit hashes, 104 templates/48 functions, PNG/raw equality and isolated package. Full-state pixel parity, especially dynamic values, remains open.
 - C03 exact file digest, duplicate archive/function/state rejection and PNG/raw equality checks implemented in recovery branch bridge. Added negative-input tests; CI pending. Canonical catalog and coverage validation still open.
 - C06 adapter cache includes dynamic metadata and unit now. Synthetic same-shell/different-number-format regression and C07 classification tests added, CI pending. This does not change the recovered base runtime.
+
+## Native transfer fix (candidate)
+C03/C06/C07 tests passed in 46089796711 and 46089791239. C04: per-design assets decoded before transfer; C05: deployed 55px template-only rendering must use requested severity blank shell, not missing-data shell. Adapter uses the Studio native integer glyph compositor for this path, including actual rounding/precision and width limits. Explicit empty rule arrays mean no bands. New actual browser vs derived-runtime pixel comparisons are required; not yet passed. Editable/non-native glyph parity and warning animation still unresolved. No intentional visual changes.

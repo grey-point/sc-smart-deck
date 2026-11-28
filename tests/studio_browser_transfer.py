@@ -42,6 +42,25 @@ def run():
             assert page.locator('#editText').input_value()=='GEAR\\nTEST'
             assert page.locator('#hollowExteriorHex').input_value()=='#00FE00'
             assert page.locator('#hollowInnerHex').input_value()=='#FE0000'
+            # Include an untouched deployed metric family in the real export and
+            # capture exact browser previews before creating the derived runtime.
+            previews=page.evaluate("""async () => {
+              const pairs=[['metric_boost',[100,50,25,0,null]],['metric_hydrogen',[100,75,50,25,0,null]],['metric_quantum',[100,76,75,51,50,26,25,0,null]],['metric_g_force',[0,3.5,3.6,5,5.1,null]]];
+              const out=[];
+              for(const [id,values] of pairs){
+                const fn=getFunction(id);
+                if(id!=='metric_quantum'){project.rules[id]=clone(getRules(fn));saveProject();}
+                for(const v of values){
+                  const st=activeNumericState(fn,v,v===null),d=cleanup(designFor(fn,st));
+                  if(d.mode!=='deployed'||(v!==null&&!nativeTransferMeta(fn,d,st)))continue;
+                  await prepareExportImages(fn,d,st);
+                  const c=document.createElement('canvas');drawDesign(c,fn,d,st,v);
+                  out.push({id:fn.metric,value:v,state:st,png:c.toDataURL('image/png')});
+                }
+              }
+              return out;
+            }""")
+            assert len(previews)>=10,previews
             # The shipped transfer includes quantum, atmosphere and shared missing states.
             with page.expect_download(timeout=180000) as dl:
                 page.locator('#exportBridge').click()
@@ -88,6 +107,22 @@ def run():
                 f=out/pathlib.Path(filename).name
                 f.write_bytes(new.read(filename))
                 subprocess.run(['node','--input-type=module','--check'],input=f.read_bytes(),check=True)
+            for name in ['studio-runtime.js','studio-render-data.json']:
+                (out/name).write_bytes(new.read(prefix+'bin/'+name))
+            (out/'package.json').write_text('{"type":"module"}')
+            probe=out/'compare.mjs'
+            probe.write_text("""import {studioMetric} from './studio-runtime.js';import fs from 'node:fs';
+const cases=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));""")
+            cases=out/'cases.json'
+            cases.write_text(json.dumps([{'id':x['id'],'value':x['value']} for x in previews]))
+            actual=json.loads(subprocess.check_output(['node',str(probe),str(cases)],text=True))
+            for case,result_png in zip(previews,actual):
+                assert result_png,case['id']
+                expected_pixels=decode_png(base64.b64decode(case['png'].split(',',1)[1]))
+                actual_pixels=decode_png(base64.b64decode(result_png.split(',',1)[1]))
+                assert expected_pixels==actual_pixels,(case['id'],case['value'],case['state'],sum(a!=b for a,b in zip(expected_pixels,actual_pixels)))
+            print(f'{len(previews)} deployed numeric previews matched derived runtime pixel-for-pixel.')
         print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
         # Check that the bridge refuses a changed plugin with the same declared version,
         # and rejects duplicate state IDs or inconsistent raw buffers from transfers.
