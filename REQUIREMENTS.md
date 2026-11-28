@@ -17,3 +17,6 @@ This is a recovery snapshot, not an authorization to implement. Preserve the exi
 - Atmosphere: ATMO / SAFE, ATMO / DNGR, ATMO / DATA. Metric no-data uses proper shell with dark-gray striped thick border and DATA. Folder rear color masked outside white outline; new folders have no default symbol. Auto Pages filter must include effective landing gear assignments.
 - Studio is visual authority, final integrated Generate Plugin workflow consumes Studio assets/config without reinterpreting designs; no separate mandatory user visual-review stage. Automated fidelity tests are engineering gates, not an additional user step.
 - User previously requested adding/removing default swatches. v1.2.1 implemented independent editable border/interior palettes; v2.1.9 source has fixed PALETTE and custom hex, no palette add/remove UI. Recover this requirement as a potential regression, not permission to implement during freeze.
+
+## Consolidation update
+The explicit G-force >5 boundary is now reflected in candidate Studio defaults and complete family transfer; original runtime provenance retained. Quantum family is always transferred. Existing profile identifiers remain stable while visible labels say Auto Pages. See docs/Studio-Plugin-Contract.md for current explicit ownership and remaining limitations.

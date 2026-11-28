@@ -1,22 +1,21 @@
-# Current project status — 2026-11-27
+# Current project status
 
-**Recovery freeze.** [Issue #20](https://github.com/grey-point/sc-smart-deck/issues/20) is the task ledger; [draft PR #19](https://github.com/grey-point/sc-smart-deck/pull/19) is the recovery workspace.
+Recovery candidate: PR #19. Issue #20 is the tracking ledger.
 
-| Component | State |
+| Component | Status |
 |---|---|
-| Main | fa51d42b1ccdd62f2bdf6253b77cac235c522857; unchanged, historical plugin v0.2.8 |
-| Studio | v2.1.9 source; offline build passes; exact release comparison and visual audit pending |
-| LIVE runtime | v0.2.43.0, original 233 files imported at 0cf9119046123871e00898b849d5d64efa7961ef; checksum, byte comparison, Node 24 smoke tests and repeatable packaging passed |
-| Original installer | recovery/SC-Smart-Deck-v0.2.43-LIVE.zip preserved in GitHub; hash verified |
-| Auto Pages profile | Owner export verified: 22 pages/folders, 224 actions, 57 plugin keys, 167 PNGs all present in Studio audit registry. Raw owner export retained outside GitHub |
-| Catalog | Identical 83 runtime and Studio function IDs |
-| CI | Import run 46088781644 succeeded; both updated baseline CI jobs passed; inherited suite now 32/32 passed; exact-byte gate also passed; both pinned-runner CI runs passed, including browser and real bridge export |
-| Pages | Previous configure-pages failure; deployment disabled during recovery |
-| Browser designs | Local storage not accessible; backup if personalized edits exist before migration |
-| Release | No production release or installation authorized |
+| Original LIVE runtime v0.2.43 | Recovered, 233/233 byte-identical |
+| Studio | v2.1.9 lineage; recovery corrections on PR #19 |
+| Auto Pages profile | Recovered and verified, 22 pages / 224 actions / 167 images; owner export not modified |
+| Catalog | 83/83 IDs agree |
+| CI | 46092116777 and 46092112762 passed every job at f1c5570; 53 exact numeric comparisons, 134 templates / 55 functions, five historical frame SHA256 matches |
+| Consolidation | Incorporated latest main documentation commit 5ca89d40b44e3ddb3c5c6e09c552b901844121ac; no main changes from recovery |
+| Candidate defaults | Approved G-force >5 corrected in Studio/transfer; complete configured metric families; terminology corrected in visible UI. New tests pending |
+| Release | No production approval; no deployment, no installation, no profile edits |
 
+## Next actions
+1. Verify consolidation CI and resolve any actual failure. Preserve archived baseline and old project IDs.
+2. Review current visual-default policy and outstanding historical UI requirements. See REQUIREMENTS.md and docs/Studio-Plugin-Contract.md.
+3. Present owner with a clean recovery promotion decision. Merge only after explicit approval. Integrate one-click generator as next controlled development milestone, not as another independent renderer.
 
-## Current checkpoint
-- Both 46090337871 and 46090341948 passed 26 native numeric preview/runtime pixel comparisons (117 templates, 51 functions). Both 46090447388 and 46090442513 passed warning phase and border compositing tests (6,116 outer pixels, 3,376 inner, 12,609 black gap; zero overlaps, zero outside Thick, zero unexpected).
-- Current change adds single shared numeric compositor for edited/custom-size metrics, scaling original native alpha masks with deterministic bilinear interpolation; intentionally replaces browser-dependent antialiasing only for edited/non-native metrics. Native deployed rendering unchanged. New 27 custom preview comparisons and five historical source hash checks pending CI.
-- Next: inspect latest CI, address remaining accepted threshold and visual-default discrepancies/precedence, finalize generator contract and consolidation approval. No original runtime bytes, frame sources or personal profile changed. No deployment.
+Latest validated evidence: both 46092116777 and 46092112762. The scope is automated source, browser and simulated runtime testing, not physical hardware certification. No further uploads required. Local personalized Studio backup remains optional if edits exist.

@@ -14,3 +14,7 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 
 | 2026-11-27 | Exact LIVE v0.2.43 import is recovered runtime baseline | All 233 files verified; no runtime edits |
 | 2026-11-27 | Disable legacy generation hooks and automatic publishing | Protect recovered bytes; separate validation from release |
+
+- Preserve latest main documentation changes as a two-parent recovery merge; do not promote main yet.
+- Complete configured metric family exports eliminate stale severity fallback; explicit G-force and quantum defaults included. Original runtime remains immutable.
+- Studio state override wins when present; remaining runtime/scoped artwork follows original behavior. Preserve routing, labels and static profile layout, defer further precedence changes pending explicit design scope.

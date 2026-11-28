@@ -141,6 +141,13 @@ def run():
             assert [(r['op'],r['value']) for r in funcs['metric_quantum']['rules']]==[('lte',75),('lte',50),('lte',25)]
             assert all(('breathable',s) in states for s in ['on','off','unknown'])
             assert all(('gear',s) in states for s in ['unknown','unavailable','updating'])
+            assert [(r['op'],r['value']) for r in funcs['metric_g_force']['rules']]==[('gt',3.5),('gt',5)]
+            assert all(('metric_g_force',s) in states for s in ['normal','caution','critical','no_data'])
+            for f in funcs.values():
+                if f['kind']=='metric':
+                    assert all((f['id'],s) in states for s in ['normal','no_data']+[r['id'] for r in f['rules']]),f['id']
+            assert next(x['state'] for x in previews if x['id']=='g_force' and x['value']==5)=='caution'
+            assert next(x['state'] for x in previews if x['id']=='g_force' and x['value']==5.1)=='critical'
             for item in states.values():
                 pixels=decode_png(z.read(item['file']))
                 if item.get('rgbaFile'):

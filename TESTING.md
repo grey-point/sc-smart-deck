@@ -23,3 +23,5 @@ Bridge hardening CI passed twice. Added browser-to-adapter deployed-metric pixel
 Added warning phase adapter regression and actual browser border mask compositing audit; CI pending. Native metric commit ea121b5 baseline and inherited jobs passed, browser pending at checkpoint.
 
 Both native parity and warning/border jobs passed. New shared numeric compositor custom parity and five independent historical frame SHA256 checks queued; do not certify until verified. Historical runner scope includes synthetic telemetry, not hardware.
+
+46092116777 and 46092112762 passed all jobs including 53 pixel-identical numeric cases, five original frame hashes, 134 templates / 55 functions. New complete-family and >5 boundary tests pending. Baseline runtime untouched.
