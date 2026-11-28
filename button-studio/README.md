@@ -12,4 +12,7 @@ Designs remain in browser-local storage under the existing project key. Moving t
 
 ## Test download and installation
 
-No hosting is planned. Download the private GitHub Actions artifact named SC-Button-Studio-v2.2.0-Test after validation succeeds. Extract the HTML and open it in a modern Chromium browser. Generation downloads a package only; it does not install it or modify your current Auto Pages profile. Current hardware/LIVE testing is still required.
+No hosting is planned. Download the private GitHub Actions artifact named SC-Button-Studio-v2.2.1 after validation succeeds. Extract the HTML and open it in a modern Chromium browser. Generation downloads a package only; it does not install it or modify your current Auto Pages profile. Current hardware/LIVE testing is still required.
+
+## Approved defaults
+The exact owner backup is preserved in src/approved-defaults.json. Fresh projects start with its presets, threshold rules, palettes, folders, and legacy library. Local edits take precedence; Reset returns to the approved design. Backups include effective presets and overrides. The installer includes plugin states; conventional profile buttons/folders are exported as PNGs, not installed automatically.

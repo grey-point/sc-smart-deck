@@ -59,15 +59,17 @@ jobs:
       - name: Test Studio browser persistence and actual plugin transfer
         run: python tests/studio_browser_transfer.py
 
-      - name: Prepare private first-test HTML
+      - name: Verify approved defaults and generated installer
+        run: python tests/studio_approved_defaults.py
+      - name: Prepare private approved-defaults HTML
         run: |
           mkdir -p /tmp/button-studio-test
-          cp button-studio/release/index.html /tmp/button-studio-test/SC-Button-Studio-v2.2.0-Test.html
+          cp button-studio/release/index.html /tmp/button-studio-test/SC-Button-Studio-v2.2.1.html
           cd /tmp/button-studio-test
-          sha256sum SC-Button-Studio-v2.2.0-Test.html > SHA256SUMS.txt
+          sha256sum SC-Button-Studio-v2.2.1.html > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SC-Button-Studio-v2.2.0-Test
+          name: SC-Button-Studio-v2.2.1
           path: /tmp/button-studio-test/
           retention-days: 30
           if-no-files-found: error

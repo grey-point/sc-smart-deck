@@ -10,13 +10,19 @@ def run():
     with tempfile.TemporaryDirectory(prefix='sc-studio-audit-') as temp:
         out=pathlib.Path(temp)
         transfer=out/'transfer.zip'
+        # Preserve historical exact-source regression cases without changing the release build.
+        import re
+        historical_html=out/'historical.html'
+        release_html=(ROOT/'button-studio/release/index.html').read_text(encoding='utf8')
+        fixture={'project':{'designs':{},'rules':{},'custom':[],'legacy':[],'uploads':{},'palettes':{},'temperatureUnits':{}}}
+        historical_html.write_text(re.sub(r'(<script id="dataApprovedDefaults" type="application/json">).*?(</script>)',lambda m:m[1]+json.dumps(fixture)+m[2],release_html,count=1,flags=re.S),encoding='utf8')
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True)
             ctx=browser.new_context(accept_downloads=True,viewport={'width':1600,'height':1000})
             page=ctx.new_page()
             errors=[]
             page.on('pageerror',lambda err:errors.append(str(err)))
-            page.goto((ROOT/'button-studio/release/index.html').as_uri(),wait_until='load',timeout=120000)
+            page.goto(historical_html.as_uri(),wait_until='load',timeout=120000)
             page.wait_for_function("typeof CATALOG !== 'undefined' && CATALOG.length === 83")
             page.evaluate("document.fonts.ready")
             # Verify exact source PNG bytes for conventional profile keys.

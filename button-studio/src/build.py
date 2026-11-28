@@ -38,6 +38,7 @@ replacements = {
     '__CSS__': source_text('style.css'),
     '__SCRIPT__': source_text('numeric-compositor.js') + '\n' + source_text('browser-generator.js') + '\n' + source_text('app.js'),
     '__PLUGIN_BASE__': prepared_plugin_data(),
+    '__APPROVED_DEFAULTS__': source_text('approved-defaults.json').replace('<', '\\u003c'),
     '__CATALOG__': source_text('catalog.json'),
     '__DEPLOYMENT__': source_text('deployment.json'),
     '__DEPLOYMENT_ARTWORK__': source_text('deployment-artwork.json'),

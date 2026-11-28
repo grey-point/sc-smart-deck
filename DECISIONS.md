@@ -26,3 +26,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Owner rejected local launcher user workflow. Replace it with browser-native packaging; share the exact runtime preparation function, retain independent Python reference for validation. Hosted delivery must not publicly expose private assets. Local prototype superseded in history.
 
 - Owner chose downloadable single HTML over hosting; Netlify prohibited. Restore independent swatches with project-local persistence and migration of prior v1 border/interior palettes. Private Actions artifact only after validation.
+
+- Owner's exact v2.2.0 backup is authoritative factory default source for v2.2.1. Do not normalize or reinterpret its artwork/threshold choices beyond existing Studio rendering rules; local changes still override defaults. Static profile/folder keys are Studio defaults/PNG exports, not runtime plugin actions.
