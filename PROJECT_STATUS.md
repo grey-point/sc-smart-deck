@@ -18,3 +18,6 @@
 Recover actual SC-Smart-Deck-v0.2.43-LIVE.zip from owner or prior artifact storage; verify outer archive SHA-256 against migration importer, then inspect inner manifest and file inventory. If hash differs, preserve both and investigate archive layers; never disable integrity checks merely to pass. Before applying migration, diff the importer/packager against current Studio source and prevent packaging v0.2.8 as the recovered release. Recover exact Studio backup and v2.1.10 audit instructions, then perform runtime and artwork reconciliation.
 
 Do not start integrated plugin generation or renderer changes until source recovery. No branch deletions or production promotion.
+
+## Owner archive received
+Studio v2.1.8 ZIP integrity and 330 image hashes independently verified; three core data files match main byte-for-byte. See RECOVERY.md. Original v0.2.43 installer and personal Studio backup remain outstanding. No rollback.
