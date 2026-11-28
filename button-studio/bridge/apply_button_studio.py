@@ -45,6 +45,19 @@ def decode_png(data):
         prior=scan
     return bytes(out)
 
+BASELINE_TREE_SHA256 = '0abc10d0aa0d7d6a83d92cdee68932eac5501ff8fefbf5684b6985ac11d96589'
+
+def verify_baseline(archive):
+    # Canonical digest of all 233 files, independent of ZIP compression or timestamps.
+    files=sorted(i.filename for i in archive.infolist() if not i.is_dir())
+    if len(files)!=233 or len(set(files))!=233:
+        raise ValueError('Plugin file inventory is not the audited v0.2.43 baseline')
+    digest=hashlib.sha256()
+    for name in files:
+        digest.update(name.encode('utf8')+b'\0'+hashlib.sha256(archive.read(name)).digest())
+    if digest.hexdigest()!=BASELINE_TREE_SHA256:
+        raise ValueError('Plugin source bytes do not match the audited v0.2.43 baseline')
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--plugin',type=pathlib.Path,required=True,help='Original v0.2.43 .streamDeckPlugin package')
@@ -54,6 +67,8 @@ def main():
     if a.plugin.resolve()==a.out.resolve() or a.studio.resolve()==a.out.resolve():ap.error('Output must be a separate new file')
     if a.out.suffix!='.streamDeckPlugin':ap.error('Output filename must end with .streamDeckPlugin')
     with zipfile.ZipFile(a.plugin) as old,zipfile.ZipFile(a.studio) as studio:
+        verify_baseline(old)
+        if len(set(studio.namelist()))!=len(studio.namelist()):raise ValueError('Duplicate transfer archive entries')
         names=set(old.namelist());need=PREFIX+'bin/plugin.js'
         if need not in names:raise ValueError('Input is not the expected SC Smart Deck plugin archive')
         ver=json.loads(old.read(PREFIX+'package.json'))['version']
@@ -65,11 +80,13 @@ def main():
         funcs=transfer.get('functions') or [];stateDefs=transfer.get('states') or []
         if not funcs or not stateDefs or len(funcs)>100 or len(stateDefs)>1000:raise ValueError('No designs or unexpected count')
         active={f['id']:f for f in funcs};
+        if len(active)!=len(funcs):raise ValueError('Duplicate function ID')
         if any(not re.fullmatch('[a-z0-9_-]{1,90}',f['id']) for f in funcs):raise ValueError('Unsafe function ID')
         if any(f.get('kind') not in ('metric','warning','control','context','routing') for f in funcs):raise ValueError('Unsupported function type for bridge')
         compiled={'format':'SC-BUTTON-STUDIO-PLUGIN-COMPILED','version':1,'studioVersion':transfer.get('studioVersion','2.1'),'functions':funcs,'states':{},'glyphs':atlas}
         for item in stateDefs:
             fid=item['functionId'];st=item['state']
+            if fid+'::'+st in compiled['states']:raise ValueError('Duplicate function/state ID')
             if fid not in active or not re.fullmatch('[a-z0-9_-]{1,60}',st):raise ValueError('Unknown state or function ID')
             filename=item['file']
             if not filename.startswith('templates/') or '..' in filename or not filename.endswith('.png'):raise ValueError('Unsafe template filename')
@@ -84,7 +101,8 @@ def main():
                 rgba=inflator.decompress(compressed,288*288*4+1)
                 if len(rgba)!=288*288*4 or not inflator.eof:raise ValueError('Raw pixel buffer invalid')
                 # Validate the PNG dimensions even when fast-path sidecar is used.
-                if not raw_png.startswith(PNG_SIG) or raw_png[12:16]!=b'IHDR' or raw_png[16:24]!=struct.pack('>II',288,288):raise ValueError('Template PNG dimensions invalid')
+                if inflator.unused_data or inflator.unconsumed_tail:raise ValueError('Unexpected data after raw pixel buffer')
+                if decode_png(raw_png)!=rgba:raise ValueError('Template PNG and raw pixel sidecar differ')
             else:rgba=decode_png(raw_png)
             v={'hash':hashlib.sha256(raw_png).hexdigest()[:24],'png':'data:image/png;base64,'+base64.b64encode(raw_png).decode(),'rgbaZ':base64.b64encode(zlib.compress(rgba,6)).decode(),'dynamic':item.get('dynamic')}
             if v['dynamic']:

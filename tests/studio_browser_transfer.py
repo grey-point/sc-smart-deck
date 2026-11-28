@@ -89,4 +89,35 @@ def run():
                 f.write_bytes(new.read(filename))
                 subprocess.run(['node','--input-type=module','--check'],input=f.read_bytes(),check=True)
         print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
+        # Check that the bridge refuses a changed plugin with the same declared version,
+        # and rejects duplicate state IDs or inconsistent raw buffers from transfers.
+        def reject(plugin, bundle, reason):
+            target=out/'rejected.streamDeckPlugin'
+            proc=subprocess.run([sys.executable,str(ROOT/'button-studio/bridge/apply_button_studio.py'),'--plugin',str(plugin),'--studio',str(bundle),'--out',str(target)],capture_output=True,text=True)
+            assert proc.returncode!=0 and reason in proc.stderr,proc.stderr
+            assert not target.exists()
+        def variant(source,dest,replacements):
+            with zipfile.ZipFile(source) as src,zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED) as dst:
+                for info in src.infolist():
+                    dst.writestr(info.filename,replacements.get(info.filename,src.read(info.filename)))
+        altered=out/'altered.streamDeckPlugin'
+        with zipfile.ZipFile(baseline) as src:
+            name='com.jbj.sc-smart-deck.sdPlugin/bin/plugin.js'
+            changed=src.read(name)+b'\\n// changed baseline\\n'
+        variant(baseline,altered,{name:changed})
+        reject(altered,transfer,'Plugin source bytes do not match')
+        dup=out/'duplicate.zip'
+        bad_meta={**m,'states':[m['states'][0],m['states'][0]]}
+        variant(transfer,dup,{'bridge.json':json.dumps(bad_meta).encode()})
+        reject(baseline,dup,'Duplicate function/state ID')
+        side=next((x for x in m['states'] if x.get('rgbaFile')),None)
+        assert side is not None
+        wrong=out/'wrong-raw.zip'
+        with zipfile.ZipFile(transfer) as src:
+            raw=bytearray(zlib.decompress(src.read(side['rgbaFile'])))
+        raw[0]^=1
+        variant(transfer,wrong,{side['rgbaFile']:zlib.compress(raw)})
+        reject(baseline,wrong,'Template PNG and raw pixel sidecar differ')
+        print('Bridge rejects modified baselines, duplicate state IDs and inconsistent raw pixels.')
+
 if __name__=='__main__':run()

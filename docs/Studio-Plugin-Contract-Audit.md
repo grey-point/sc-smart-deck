@@ -28,3 +28,8 @@ No runtime or Studio rendering changes made during this audit. Added CI gates to
 
 ## Legacy regression / recovered requirements
 C12: v1.2.1 provided editable independent swatch palettes; current Studio fixed PALETTE with custom hex but no add/remove. Preserve as candidate requirement. C13: current visible labels still include historical revision suffix for Auto Pages profile. Fix labels only after approved revision; preserve IDs/raw filenames. C14: actual catalog defaults for G-force critical use gte 5, so the future transfer must explicitly correct both catalog and derived runtime. User approved no mandatory separate user review stage; automated validation remains necessary.
+
+## Recovery corrections and evidence
+- C11 basic browser/bridge gate passed in both 46089530135 and 46089526070: 330 audit hashes, 104 templates/48 functions, PNG/raw equality and isolated package. Full-state pixel parity, especially dynamic values, remains open.
+- C03 exact file digest, duplicate archive/function/state rejection and PNG/raw equality checks implemented in recovery branch bridge. Added negative-input tests; CI pending. Canonical catalog and coverage validation still open.
+- C06 adapter cache includes dynamic metadata and unit now. Synthetic same-shell/different-number-format regression and C07 classification tests added, CI pending. This does not change the recovered base runtime.
