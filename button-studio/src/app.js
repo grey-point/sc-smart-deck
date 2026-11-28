@@ -357,16 +357,12 @@ function drawNativeMetric(g,fn,d,st,sample,issues,templateOnly=false){
 }
 function drawMetricNumber(g,fn,d,sample,issues){
  if(sample===null||!Number.isFinite(sample))return;
- const number=labelNumber(fn,toDisplay(fn,sample)),scale=d.valueFontSize/55;
- const glyphs=ASSETS.metricGlyphs,advances=[...number].map(c=>c==='.'?14:glyphs.advance);
- const width=advances.reduce((sum,n)=>sum+n,0)*scale;
+ const number=labelNumber(fn,toDisplay(fn,sample)),glyphs=ASSETS.metricGlyphs;
+ const width=[...number].reduce((sum,ch)=>sum+(ch==='.'?14:glyphs.advance),0)*d.valueFontSize/55;
  if(width>210)issues.push('The live value exceeds the warning frame width. Adjust number size without changing the stored value.');
- let x=(288-width)/2;const top=d.valueY-55*scale/2;
- for(let i=0;i<number.length;i++){
-  const ch=number[i],glyph=nativeGlyph(ch,d.interiorColor),adv=advances[i]*scale;
-  if(glyph)g.drawImage(glyph,x+(adv-glyph.width*scale)/2,top,glyph.width*scale,glyph.height*scale);
-  x+=adv;
- }
+ const rgba=g.getImageData(0,0,288,288);
+ if(compositeScaledMetric(rgba.data,number,glyphs.glyphs,glyphs.advance,d.valueFontSize,d.valueY,color(d.interiorColor),s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))))g.putImageData(rgba,0,0);
+ else issues.push('The live value contains an unsupported numeric glyph.');
 }
 function drawMetricData(g,fn,d,issues,valueWord='DATA'){
  // Keep the same numeric baseline; DATA is a deliberate reduced-size value,
@@ -787,7 +783,7 @@ async function exportPluginBridge(){if(dirty)commitDesign(false);const configure
  }
  await document.fonts.load('34px "UAV OSD Sans Mono Embedded"');const files=[],metadata={format:'SC-BUTTON-STUDIO-PLUGIN-BRIDGE',version:1,studioVersion:'2.1.9',pluginVersion:DEPLOYMENT.pluginVersion,sourceProfile:DEPLOYMENT.profileName,created:new Date().toISOString(),functions:[],states:[]},fonts=new Map();
  for(const [id,{fn,states}] of configured){metadata.functions.push({id,kind:fn.kind,runtime:fn.runtime||id,metric:fn.metric||null,warning:fn.warning||null,digits:fn.digits||0,unit:fn.unit||'',displayUnit:displayUnitFor(fn),displayTransform:isTemperature(fn)?(tempUnit(fn)==='F'?'c_to_f':'identity'):(fn.pluginDisplayTransform||'identity'),rules:fn.kind==='metric'?clone(getRules(fn)):[],rulesCustomized:Object.hasOwn(project.rules,id)});
-  for(const [state,d0] of Object.entries(states)){const d=cleanup(d0),dynamic=fn.kind==='metric'&&state!=='no_data'&&['editable','deployed'].includes(d.mode)&&d.text.includes('{{value}}');const copy=clone(d);if(dynamic)copy.text=d.text.split('\n').map(line=>line.includes('{{value}}')?'':line).join('\n');await prepareExportImages(fn,copy,state);const native=dynamic?nativeTransferMeta(fn,d,state):null;const c=document.createElement('canvas');drawDesign(c,fn,copy,state,null,!!native);const bytes=new Uint8Array(await(await blobForCanvas(c)).arrayBuffer());const filename=`templates/${slug(id)}__${slug(state)}.png`;files.push({name:filename,data:bytes});const record={functionId:id,state,file:filename,dynamic:null};
+  for(const [state,d0] of Object.entries(states)){const d=cleanup(d0),dynamic=fn.kind==='metric'&&state!=='no_data'&&['editable','deployed'].includes(d.mode);const copy=clone(d);await prepareExportImages(fn,copy,state);const native=dynamic?nativeTransferMeta(fn,d,state):null;const c=document.createElement('canvas');drawDesign(c,fn,copy,state,null,!!native);const bytes=new Uint8Array(await(await blobForCanvas(c)).arrayBuffer());const filename=`templates/${slug(id)}__${slug(state)}.png`;files.push({name:filename,data:bytes});const record={functionId:id,state,file:filename,dynamic:null};
    // Transfer also carries the exact raw canvas buffer, deflate-compressed by
    // the browser. The local Python bridge can use it directly instead of
    // unfiltering 94 PNGs pixel-by-pixel. Older transfers still use PNG fallback.
@@ -797,14 +793,11 @@ async function exportPluginBridge(){if(dirty)commitDesign(false);const configure
     record.rgbaFile=`raw/${slug(id)}__${slug(state)}.z`;
     files.push({name:record.rgbaFile,data:deflated});
    }
-   if(dynamic){const pattern='{{value}}';record.dynamic={pattern,lineIndex:0,lineCount:1,textY:d.valueY,fontSize:d.valueFontSize,lineSpacing:1,tracking:0,color:d.interiorColor,...(native||{})};if(!fonts.has(d.valueFontSize))fonts.set(d.valueFontSize,new Set());const chars=fonts.get(d.valueFontSize);for(const ch of '0123456789.-+%° Fm/s')chars.add(ch);for(const ch of pattern.replace(/\{\{value\}\}|\{\{unit\}\}/g,''))chars.add(ch);// No unit symbols are baked into live button typography.
+   if(dynamic){const pattern='{{value}}';record.dynamic={pattern,lineIndex:0,lineCount:1,textY:d.valueY,fontSize:d.valueFontSize,lineSpacing:1,tracking:0,color:d.interiorColor,...(native||{layout:'scaled-mask-v1',advance:ASSETS.metricGlyphs.advance})};if(!fonts.has(d.valueFontSize))fonts.set(d.valueFontSize,new Set());const chars=fonts.get(d.valueFontSize);for(const ch of '0123456789.-+%° Fm/s')chars.add(ch);for(const ch of pattern.replace(/\{\{value\}\}|\{\{unit\}\}/g,''))chars.add(ch);// No unit symbols are baked into live button typography.
    }metadata.states.push(record);
   }
  }
- const atlas={};for(const [size,chars] of fonts){await document.fonts.load(`${size}px "UAV OSD Sans Mono Embedded"`);atlas[String(size)]={};for(const ch of chars)atlas[String(size)][ch]=glyphFor(ch,size);}
- // At the native plugin value height, use the supplied renderer's exact 55px
- // digit masks rather than a differently-rasterized browser font.
- if(atlas['55']&&ASSETS.metricGlyphs){for(const [ch,g] of Object.entries(ASSETS.metricGlyphs.glyphs)){const advance=ch==='.'?14:ASSETS.metricGlyphs.advance;atlas['55'][ch]={w:g.w,h:55,dx:(advance-g.w)/2,dy:-27.5,advance,alpha:g.alpha};}}
+ const atlas={};for(const [size] of fonts){atlas[String(size)]={};for(const [ch,g] of Object.entries(ASSETS.metricGlyphs.glyphs)){const advance=ch==='.'?14:ASSETS.metricGlyphs.advance;atlas[String(size)][ch]={w:g.w,h:55,dx:(advance-g.w)/2,dy:-27.5,advance,alpha:g.alpha};}}
  files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.1.9 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});download(zipPack(files),'SC-Button-Studio-v2.1.9-to-Plugin.zip');notify(`Plugin transfer exported: ${metadata.states.length} custom states across ${metadata.functions.length} functions.`);
 }
 function migrateNumericLayouts(){

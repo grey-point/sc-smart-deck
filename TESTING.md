@@ -21,3 +21,5 @@ Pinned browser runner passed in both 46089530135 and 46089526070 (104 state temp
 Bridge hardening CI passed twice. Added browser-to-adapter deployed-metric pixel equality probes across boost, hydrogen, quantum and G-force; native defaults only. Test results pending. No change to archived runtime.
 
 Added warning phase adapter regression and actual browser border mask compositing audit; CI pending. Native metric commit ea121b5 baseline and inherited jobs passed, browser pending at checkpoint.
+
+Both native parity and warning/border jobs passed. New shared numeric compositor custom parity and five independent historical frame SHA256 checks queued; do not certify until verified. Historical runner scope includes synthetic telemetry, not hardware.

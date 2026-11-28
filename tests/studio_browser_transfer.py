@@ -25,6 +25,18 @@ def run():
             for digest,src in original:
                 assert hashlib.sha256(base64.b64decode(src.split(',',1)[1])).hexdigest()==digest, digest
             print(f'{len(original)} unique profile artwork hashes verified in built HTML.')
+            # Hashes independently extracted from the owner-supplied v2.1.8 ZIP.
+            expected_frames={
+                'border_thick':'c7664d35560d98e439c79a21c2c1aaf467cfdced5d27c23cea35003079aa64df',
+                'border_thin':'198d1294c1575ef8543e73cd61e35d2fc5492fc15e57a15a7a0c730fa5c7f625',
+                'border_hollow_inner':'09574399b40d95fcb367db591bb90fb99f9e3b7fe34d8e7e8fb20b76eab34a94',
+                'border_folder_foreground':'9a2e807e26d8343f93d821a162db4d48768a1b9025555a7a982020522a5f07c3',
+                'border_folder_back':'5f6de6f3c8e02db0454f75666eeff965ec7affe0b5f0c8514f4df9b5549f8ea8',
+            }
+            frames=page.evaluate("(keys)=>Object.fromEntries(keys.map(k=>[k,ASSETS.frames[k].full]))",list(expected_frames))
+            actual_frames={k:hashlib.sha256(base64.b64decode(v.split(',',1)[1])).hexdigest() for k,v in frames.items()}
+            assert actual_frames==expected_frames,(actual_frames,expected_frames)
+            print('Five historical border source PNGs match v2.1.8 byte-for-byte.')
             # Audit actual border compositing independently of title/symbol art.
             border=page.evaluate("""async () => {
               const fn=getFunction('gear'),c=document.createElement('canvas');
@@ -85,6 +97,32 @@ def run():
               return out;
             }""")
             assert len(previews)>=10,previews
+            custom_previews=page.evaluate("""async () => {
+              const out=[];
+              for(const [id,size,y,color,values] of [
+                ['metric_vertical_speed',37,164,'#00FE00',[-150,-25,0,42,150,null]],
+                ['metric_pressure',70,201,'#FE7E00',[0,0.12,1.5,9.99,null]],
+                ['metric_health',55,190,'#FFFFFF',[100,65,50,35,0,null]],
+                ['metric_temp',24,178,'#009EE2',[30,33,34,35,37,37.6,38.5,39.5,44,null]]
+              ]){
+                const fn=getFunction(id);
+                for(const st of stateKeys(fn)){
+                  const d=cleanup({...designFor(fn,st),mode:'editable',text:fn.text,borderStyle:'thin',borderColor:'#FFFFFF',valueFontSize:size,valueY:y,interiorColor:color,symbolId:'',sourceId:''});
+                  project.designs[stateKey(fn,st)]=d;
+                }
+                project.rules[id]=clone(getRules(fn));saveProject();
+                for(const v of values){
+                  const st=activeNumericState(fn,v,v===null),d=cleanup(designFor(fn,st));
+                  await prepareExportImages(fn,d,st);
+                  const c=document.createElement('canvas');drawDesign(c,fn,d,st,v);
+                  out.push({id:fn.metric,value:v,state:st,png:c.toDataURL('image/png')});
+                }
+              }
+              return out;
+            }""")
+            assert len(custom_previews)==27
+            previews.extend(custom_previews)
+
             # The shipped transfer includes quantum, atmosphere and shared missing states.
             with page.expect_download(timeout=180000) as dl:
                 page.locator('#exportBridge').click()
@@ -146,7 +184,7 @@ console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));"
                 expected_pixels=decode_png(base64.b64decode(case['png'].split(',',1)[1]))
                 actual_pixels=decode_png(base64.b64decode(result_png.split(',',1)[1]))
                 assert expected_pixels==actual_pixels,(case['id'],case['value'],case['state'],sum(a!=b for a,b in zip(expected_pixels,actual_pixels)))
-            print(f'{len(previews)} deployed numeric previews matched derived runtime pixel-for-pixel.')
+            print(f'{len(previews)} native and custom-sized numeric previews matched derived runtime pixel-for-pixel.')
         print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
         # Check that the bridge refuses a changed plugin with the same declared version,
         # and rejects duplicate state IDs or inconsistent raw buffers from transfers.

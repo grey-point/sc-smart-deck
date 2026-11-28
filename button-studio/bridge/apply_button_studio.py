@@ -149,7 +149,7 @@ def main():
         if code.count(oldend)!=1:raise ValueError('Control renderer hook not found')
         code=code.replace(oldend,newend,1)
         manifest=json.loads(old.read(PREFIX+'manifest.json'));manifest['Version']='0.2.43.5'
-        additions={PREFIX+'manifest.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode(),need:code.encode(),PREFIX+'bin/studio-runtime.js':(ROOT/'studio-runtime.js').read_bytes(),PREFIX+'bin/studio-render-data.json':json.dumps(compiled,separators=(',',':')).encode()}
+        additions={PREFIX+'manifest.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode(),need:code.encode(),PREFIX+'bin/studio-runtime.js':(ROOT.parent/'src'/'numeric-compositor.js').read_bytes()+b'\n'+(ROOT/'studio-runtime.js').read_bytes(),PREFIX+'bin/studio-render-data.json':json.dumps(compiled,separators=(',',':')).encode()}
         a.out.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(a.out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as dest:
             for member in old.infolist():

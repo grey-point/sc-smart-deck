@@ -15,20 +15,8 @@
 | Browser designs | Local storage not accessible; backup if personalized edits exist before migration |
 | Release | No production release or installation authorized |
 
-## Next actions
 
-1. All three CI jobs passed in 46089530135 and 46089526070. Bridge hardening/cache tests passed in both 46089796711 and 46089791239. Native numeric transfer correction and browser-to-runtime pixel comparisons added; validation pending. Then address warning flash and remaining border/editable metric parity.
-2. Review v2.1.10 border audit requirements and legacy branch unique changes; verify artwork and threshold behavior with actual browser and export tests.
-3. Complete runtime/Studio contract, including known G-force and quantum-fuel differences, before implementing generator. Preserve baseline unchanged.
-4. Validate hardware behavior and agree release gates; owner approval required for promotion or deletion.
-
-The original installer, Studio source and Auto Pages export are recovered. No further uploads required for the runtime. Personal Studio backup optional if edits exist. Historical evidence remains in RECOVERY.md.
-
-## Contract audit
-See docs/Studio-Plugin-Contract-Audit.md for findings. Exact-byte and browser/bridge gates passed. Browser verified 330 embedded image hashes, persistence, 104 exported states across 48 functions, exact PNG/raw equivalence and isolated package. Baseline runtime and Studio renderer unchanged. Recovery branch bridge now verifies exact source tree, rejects duplicate IDs and mismatched raw pixels; adapter cache includes dynamic configuration. New tests pending. No further uploads needed.
-
-Legacy PR #12 reviewed against v2.1.9: gallery, custom text and striped backgrounds carried forward; editable palette management appears absent. Preserve legacy branch and log as regression candidate. Recovered border/atmosphere/folder requirements added to REQUIREMENTS.md.
-
-Native default numeric export had an actual bug: null template sample selected missing-data shell. Candidate fix renders selected blank severity shell and uses native 55px integer compositor in the derived runtime; Studio preview path unchanged. Explicit empty threshold rules now respected. Export assets awaited before drawing. New pixel parity CI pending; no release.
-
-Warning flash handoff now uses original runtime phase clock, falls back to original blank frames, and never replaces flashing warning with a continuous customized image. Added adapter phase regression and browser border mask audit. Existing baseline and inherited suite passed at ea121b5; native metric browser parity still pending when this change committed. No baseline runtime or border artwork changes.
+## Current checkpoint
+- Both 46090337871 and 46090341948 passed 26 native numeric preview/runtime pixel comparisons (117 templates, 51 functions). Both 46090447388 and 46090442513 passed warning phase and border compositing tests (6,116 outer pixels, 3,376 inner, 12,609 black gap; zero overlaps, zero outside Thick, zero unexpected).
+- Current change adds single shared numeric compositor for edited/custom-size metrics, scaling original native alpha masks with deterministic bilinear interpolation; intentionally replaces browser-dependent antialiasing only for edited/non-native metrics. Native deployed rendering unchanged. New 27 custom preview comparisons and five historical source hash checks pending CI.
+- Next: inspect latest CI, address remaining accepted threshold and visual-default discrepancies/precedence, finalize generator contract and consolidation approval. No original runtime bytes, frame sources or personal profile changed. No deployment.

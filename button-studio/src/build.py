@@ -23,7 +23,7 @@ def source_text(name):
 html = source_text('index.template.html')
 replacements = {
     '__CSS__': source_text('style.css'),
-    '__SCRIPT__': source_text('app.js'),
+    '__SCRIPT__': source_text('numeric-compositor.js') + '\n' + source_text('app.js'),
     '__CATALOG__': source_text('catalog.json'),
     '__DEPLOYMENT__': source_text('deployment.json'),
     '__DEPLOYMENT_ARTWORK__': source_text('deployment-artwork.json'),

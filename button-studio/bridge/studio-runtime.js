@@ -32,6 +32,10 @@ function output(item,sample=null,fn=null){const formatted=sample===null?'':(fn?.
    for(let yy=0;yy<55;yy++)for(let xx=0;xx<g.w;xx++){const a=alpha[yy*g.w+xx],px=left+xx,py=154+yy;if(!a||px<0||px>=288)continue;const n=(py*288+px)*4;for(let c=0;c<3;c++)raw[n+c]=Math.round((raw[n+c]*(255-a)+255*a)/255);raw[n+3]=255;}}
   result='data:image/png;base64,'+png(raw).toString('base64');if(cache.size>96)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
  }
+ if(d.layout==='scaled-mask-v1'){
+  if(!compositeScaledMetric(raw,text,glyphSet,d.advance,d.fontSize,d.textY,d.color,s=>Buffer.from(s,'base64')))return null;
+  result='data:image/png;base64,'+png(raw).toString('base64');if(cache.size>96)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
+ }
  // Match Studio's ink-based horizontal alignment, rather than the font's
  // nominal advance width (which includes asymmetric side bearings).
  let nominal=0,inkLeft=Infinity,inkRight=-Infinity;

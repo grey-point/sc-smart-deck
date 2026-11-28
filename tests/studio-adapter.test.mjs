@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,copyFileSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,copyFileSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -46,4 +46,16 @@ test('custom annunciators preserve baseline flash timing and blank-frame fallbac
   assert.equal(studioWarning('pwr',null,'unknown'),'fixture:no_data');
   assert.equal(studioWarning('wpn','MAJOR FLASH','major'),null);
  }finally{rmSync(tmp,{recursive:true,force:true});}
+});
+
+test('shared scaled compositor preserves mask shape, position and tint',()=>{
+ const src=readFileSync(new URL('../button-studio/src/numeric-compositor.js',import.meta.url),'utf8');
+ const draw=new Function(src+';return compositeScaledMetric;')();
+ const image=Buffer.alloc(288*288*4);for(let i=3;i<image.length;i+=4)image[i]=255;
+ const glyphs={'1':{w:1,alpha:Buffer.alloc(55,255).toString('base64')}};
+ assert.equal(draw(image,'1',glyphs,1,55,150,'#FE0000',s=>Buffer.from(s,'base64')),true);
+ let red=0;
+ for(let i=0;i<image.length;i+=4){assert.equal(image[i+1],0);assert.equal(image[i+2],0);if(image[i])red++;}
+ assert.ok(red>0);
+ assert.equal(draw(image,'?',glyphs,1,55,150,'#FE0000',s=>Buffer.from(s,'base64')),false);
 });
