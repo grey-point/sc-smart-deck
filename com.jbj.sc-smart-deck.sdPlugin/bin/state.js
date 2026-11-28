@@ -31,7 +31,7 @@ export const FUNCTION_META = Object.freeze({
   power_coolers: { label: 'Cooler power (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
   power_life:    { label: 'Life support (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
   power_gravity: { label: 'Gravity generators (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
-  power_sensors: { label: 'Sensors (indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
+  power_sensors: { label: 'Radar (sensor power indicator)', group: 'Power', hotkey: '', on: 'ON', off: 'OFF' },
   speed_limiter: {"label":"Speed limiter","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
   gravity_comp: {"label":"Gravity compensation","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},
   landing_proximity: {"label":"Landing proximity assist","group":"IFCS","hotkey":"","on":"ON","off":"OFF"},

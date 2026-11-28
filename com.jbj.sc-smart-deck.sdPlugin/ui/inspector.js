@@ -12,6 +12,10 @@ const own=(obj,key)=>Object.hasOwn(obj||{},key);
 const directId=s=>s.function==='metric'?(own(controls,'metric_'+s.metric)?'metric_'+s.metric:'metric_hydrogen'):s.function==='annunciator'?(own(controls,'warning_'+s.warning)?'warning_'+s.warning:'warning_misl'):own(controls,s.function)?s.function:'gear';
 let socket,context,settings={},selected='gear',ship=null,scope='global',activeTab='control',status={},report={},compact={},requestPending=false,artSignature='',settingsSignature='',pendingUntil=0;
 const current=()=>controls[selected];
+const styledDefaults={metric_thirst:{warnBelow:25,criticalBelow:10},metric_hunger:{warnBelow:25,criticalBelow:10},metric_oxygen:{warnBelow:25,criticalBelow:10},metric_intoxication:{},metric_pressure:{},metric_temp:{},metric_gravity:{},metric_hydrogen:{warnBelow:25,criticalBelow:10},metric_quantum:{warnBelow:25,criticalBelow:10},metric_boost:{warnBelow:25,criticalBelow:10},metric_atmo_density:{},metric_g_force:{},metric_heading:{},metric_radar_altitude:{},metric_speed:{},metric_vertical_speed:{},metric_altitude:{},metric_external_temp:{warnBelow:0,warnAbove:40,criticalBelow:-30,criticalAbove:60},metric_radiation:{warnAbove:0,criticalAbove:1},metric_health:{warnBelow:75,criticalBelow:25}};
+// Threshold storage remains Celsius, including existing custom values.
+const displayThreshold=v=>['metric_external_temp','metric_temp'].includes(selected)&&v!==''&&v!=null&&Number.isFinite(Number(v))?String(Number((Number(v)*9/5+32).toFixed(8))):v;
+const storeThreshold=v=>['metric_external_temp','metric_temp'].includes(selected)?String((Number(v)-32)*5/9):v;
 const error=t=>$('err').textContent=t||'';
 function send(event,payload){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({event,action,context,...(payload?{payload}:{})}));}
 function save(){pendingUntil=Date.now()+1200;settingsSignature=JSON.stringify(settings);send('setSettings',settings);send('sendToPlugin',{request:'status'});}
@@ -29,41 +33,58 @@ $('search').addEventListener('input',populate);
 $('function').addEventListener('change',()=>{const next=$('function').value;if(!own(controls,next)||next===selected)return;
  // Keep per-function user choices if switching back. Never destroy an existing button's original configuration.
  const saved={...(settings.functionSettings||{})};const previous={...settings};delete previous.functionSettings;Object.defineProperty(saved,selected,{value:previous,enumerable:true,writable:true,configurable:true});
- const old=own(saved,next)?saved[next]:{};settings={...old,function:next,functionSettings:saved};delete settings.testPage;selected=next;scope='global';$('artScope').value='global';status={};artSignature='';$('search').value='';populate();renderControl();if(activeTab==='artwork')renderArt();save();
+ const old=own(saved,next)?saved[next]:{};const autoPage=settings.autoPage,autoProfileVersion=settings.autoProfileVersion;settings={...old,function:next,functionSettings:saved};if(Number.isInteger(autoPage))settings.autoPage=autoPage;if(autoProfileVersion)settings.autoProfileVersion=autoProfileVersion;delete settings.testPage;selected=next;scope='global';$('artScope').value='global';status={};artSignature='';$('search').value='';populate();renderControl();if(activeTab==='artwork')renderArt();save();
 });
 function renderControl(){
  const c=current(),isMetric=c.kind==='metric',isRoute=c.kind==='routing',display=!!c.displayOnly;
- $('selectedName').textContent=c.label;$('inputSettings').hidden=display;$('displayHelp').hidden=!display||isRoute;$('thresholds').hidden=!isMetric;$('autoHelp').hidden=!isRoute;
+ $('selectedName').textContent=c.label;$('inputSettings').hidden=isRoute;$('displayHelp').hidden=true;$('thresholds').hidden=!isMetric||['metric_decoys','metric_noise'].includes(selected);$('autoHelp').hidden=!isRoute;
  $('pressMode').value=settings.pressMode==='display'||(settings.pressMode!=='hotkey'&&!(settings.hotkey??c.hotkey))?'display':'hotkey';
  $('hotkeyRow').hidden=$('pressMode').value==='display';
  $('hotkey').value=typeof settings.hotkey==='string'?settings.hotkey:c.hotkey||'';
  $('hotkeyHelp').textContent=c.hotkey?'Profile default: '+c.hotkey+(c.holdMs?' (hold '+c.holdMs+' ms)':'')+'.':'No default assigned. Enter your in-game binding.';
- $('warnBelow').value=settings.warnBelow??'';$('warnAbove').value=settings.warnAbove??'';$('units').textContent=c.unit?'('+c.unit+')':'';
+ const defaults=styledDefaults[selected];$('criticalThresholds').hidden=!defaults;for(const id of ['warnBelow','warnAbove','criticalBelow','criticalAbove']){$(id).value=displayThreshold(settings[id]??'');$(id).placeholder=defaults?.[id]===undefined?'Off':String(displayThreshold(defaults[id]));}$('thresholdHelp').textContent=defaults?(['metric_external_temp','metric_temp'].includes(selected)?'Thresholds in °F. Blank uses the indicated provisional default.':'Blank uses the indicated default; defaults are provisional gameplay thresholds. Radiation critical triggers at or above its threshold.'):'Leave blank to disable. Thresholds use the displayed units.';$('units').textContent=c.unit?'('+c.unit+')':'';
  $('controlHint').textContent=c.kind==='toggle'&&!c.displayOnly?'The image follows reported game state, not button presses.':'';
  updateLive();
 }
 $('pressMode').addEventListener('change',()=>{settings.pressMode=$('pressMode').value;renderControl();save();});
 $('hotkey').addEventListener('change',()=>{settings.hotkey=$('hotkey').value.trim();save();});
 $('resetHotkey').addEventListener('click',()=>{delete settings.hotkey;renderControl();save();});
-for(const id of ['warnBelow','warnAbove'])$(id).addEventListener('change',()=>{const v=$(id).value.trim();if(v&&!Number.isFinite(Number(v))){error('Enter a numeric threshold or leave blank.');return;}error('');if(v)settings[id]=v;else delete settings[id];save();});
+for(const id of ['warnBelow','warnAbove','criticalBelow','criticalAbove'])$(id).addEventListener('change',()=>{const v=$(id).value.trim();if(v&&!Number.isFinite(Number(v))){error('Enter a numeric threshold or leave blank.');return;}error('');if(v)settings[id]=storeThreshold(v);else delete settings[id];save();});
+const contextNames={pilot:'Pilot seat','on-foot':'On foot',gunner:'Gunner seat',crew:'Crew',eva:'EVA',seated:'Other seated'};
+let autoPageSignature='';
+function updateAutoPages(){
+ const a=status.autoPages;if(!a)return;
+ $('autoPageControls').hidden=!a.supported;
+ $('autoPageStatus').textContent=!a.supported?'This profile is for the standard 15-key Stream Deck.':(a.enabled?'Enabled':'Paused')+' · '+(a.active?'Auto Pages profile':'Original or other profile');
+ const req=a.lastRequest;if(req){const dest=a.pages[req.page]||'Unknown page';const text={sent:'Switch requested; waiting for page',confirmed:'Page confirmed',unconfirmed:'Stream Deck has not confirmed the switch. Check for a profile installation prompt, then retry.', 'not sent':'Switch could not be sent', 'send failed':'Switch command failed'}[req.status]||req.status;$('autoPageStatus').textContent+=' · '+dest+': '+text;}
+ if(!a.supported)return;
+ const sig=JSON.stringify([a.routes,a.pages,a.enabled]);if(sig===autoPageSignature)return;autoPageSignature=sig;
+ $('autoPageEnabled').checked=!!a.enabled;
+ $('autoPageRoutes').replaceChildren(...Object.entries(contextNames).map(([id,name])=>{const div=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select');label.textContent=name;select.id='route-'+id;label.htmlFor=select.id;const no=document.createElement('option');no.value='';no.textContent='Do not switch';select.appendChild(no);for(let i=0;i<a.pages.length;i++){const op=document.createElement('option');op.value=String(i);op.textContent=a.pages[i];select.appendChild(op);}select.value=a.routes[id]===null?'':String(a.routes[id]);select.addEventListener('change',saveAutoPages);div.append(label,select);return div;}));
+}
+function saveAutoPages(){const a=status.autoPages;if(!a?.supported)return;const routes={};for(const id of Object.keys(contextNames)){const v=$('route-'+id)?.value;routes[id]=v==null||v===''?null:Number(v);}const config={enabled:$('autoPageEnabled').checked,routes};send('sendToPlugin',{request:'configureAutoPages',config});}
+$('autoPageEnabled').addEventListener('change',saveAutoPages);
+$('openAutoPages').addEventListener('click',()=>send('sendToPlugin',{request:'launchAutoPages'}));
 function updateLive(){
+ updateAutoPages();
  const c=current(),matching=status.control===selected,diag=report||{};
  $('connection').textContent=diag.actor==='fresh'||diag.vehicle==='fresh'?'LIVE connected':'No live telemetry';$('connection').dataset.live=String(diag.actor==='fresh'||diag.vehicle==='fresh');
  $('preview').src=matching&&status.preview?status.preview:'../imgs/unknown.png';
  const state=matching?status.state:'unknown';
- let label=state==='on'?(c.on||'LIVE'):state==='off'?(c.off||'OFF'):state==='moving'?'Moving':state==='unavailable'?'State not reported':'Waiting for data';
- if(c.kind==='metric')label=matching&&status.reading!=null?String(Number(status.reading.toFixed(2)))+(c.unit?' '+c.unit:''):'No data';
+ let label=state==='on'?(c.on||'LIVE'):state==='off'?(c.off||'OFF'):state==='moving'?'Update pending':state==='unavailable'?'State not reported':'Waiting for data';
+ if(selected.startsWith('power_')&&matching&&status.power){const v=status.power.visual;label=({on:'ON',off:'OFF',minor:'Minor warning',minor_flash:'Minor flashing',major:'Major warning',major_flash:'Major flashing',unknown:'No data'})[v]||label;}
+ if(c.kind==='metric')label=matching&&status.reading!=null?String(['metric_external_temp','metric_temp'].includes(selected)?Math.round(status.reading):Number(status.reading.toFixed(2)))+(c.unit?' '+c.unit:''):'No data';
  if(c.kind==='warning')label=matching&&status.reading?status.reading:'No data';
  if(selected==='context')label=diag.context||'Unknown';
  if(selected==='ship_identity')label=diag.ship?.displayName||diag.ship?.name||'No ship';
- if(c.kind==='routing'){label=diag.autoContext?.armed?'Armed':'Paused';$('autoStatus').textContent=(diag.autoContext?.supported?'Supported device':'Device support not confirmed')+' · '+label;}
+ if(c.kind==='routing'){const a=status.autoPages;label=a?.active?(a.enabled?'Enabled':'Paused'):(diag.autoContext?.armed?'Armed':'Paused');$('autoStatus').textContent=a?.active?'Press this key to enable or pause page routing.':(diag.autoContext?.supported?'Supported device':'Device support not confirmed')+' · '+label;}
  $('reading').textContent=label;$('gameContext').textContent=[diag.context&&diag.context!=='unknown'?diag.context.replace('-',' '):'No game context',diag.ship?.displayName||diag.ship?.name].filter(Boolean).join(' · ');
 }
 function artworkScope(){return scope==='ship'&&ship?.key&&own(settings.shipArtwork,ship.key)?settings.shipArtwork[ship.key]:scope==='ship'?{}:settings;}
 function setArtwork(field,value){if(scope==='ship'&&ship?.key){const map={...(settings.shipArtwork||{})},entry={...artworkScope()};if(value===undefined)delete entry[field];else entry[field]=value;Object.defineProperty(map,ship.key,{value:entry,enumerable:true,writable:true,configurable:true});settings.shipArtwork=map;}else if(value===undefined)delete settings[field];else settings[field]=value;artSignature='';renderArt();save();}
 function renderArt(){
- const c=current(),can=c.kind==='toggle',a=artworkScope(),defaults=status.control===selected?status.defaultArtwork||{}:{};
- $('artSettings').hidden=!can;$('generatedHelp').hidden=can;$('artIntro').textContent=c.label;
+ const c=current(),can=c.kind==='toggle'&&selected!=='breathable'&&!selected.startsWith('power_'),a=artworkScope(),defaults=status.control===selected?status.defaultArtwork||{}:{};
+ $('artSettings').hidden=!can;$('generatedHelp').hidden=can;$('artIntro').textContent=c.label;$('generatedHelp').textContent=selected.startsWith('power_')?'Standardized power artwork follows actual power and supported annunciator warnings. Custom state images are overridden.':'Artwork is generated from live readings. Custom state images are not used by this function.';
  if(!can)return;
  $('artScope').options[1].disabled=!ship?.key;$('artScope').options[1].textContent=ship?.key?(ship.displayName||ship.name||ship.key)+' only':'Current ship only';
  $('artScope').value=scope;$('scopeHelp').textContent=scope==='ship'?'Overrides for this ship class. Other ships retain the default.':'Applies unless a ship-specific override exists.';
