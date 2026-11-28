@@ -36,3 +36,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Owner locked 360 exact designs; generated derivative Auto Pages profile now uses verified page/folder coordinate and original image digest mapping, not stale source action IDs. Rename display name only; preserve routing identifiers. No placement guessed for unassigned custom folders. Live identity/context strings remain runtime-owned.
 
 - v2.2.2: give generated installers distinct monotonically increasing versions and provide explicit profile export. Do not guess folder placement, change routing identity, or overwrite installed profile data.
+
+- Supersede prior 360-design snapshot with exact owner backup saved 2026-11-28T04:27:10.685Z; 373 designs. Preserve existing generator behavior and validate all 26 assigned profile images.
