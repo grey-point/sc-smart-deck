@@ -16,3 +16,5 @@ No hosting is planned. Download the private GitHub Actions artifact named SC-But
 
 ## Approved defaults
 The exact owner backup is preserved in src/approved-defaults.json. Fresh projects start with its presets, threshold rules, palettes, folders, and legacy library. Local edits take precedence; Reset returns to the approved design. Backups include effective presets and overrides. The installer includes plugin states; conventional profile buttons/folders are exported as PNGs, not installed automatically.
+
+The generated profile is named Star Citizen - Auto Pages. Existing conventional profile button designs are now included through exact mapped PNG replacements. Unassigned custom folders remain PNG exports until assigned a slot. Back up the installed profile before testing the generated installer; it does not edit your installed profile in place.

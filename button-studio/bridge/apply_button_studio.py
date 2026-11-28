@@ -6,6 +6,7 @@ Requires Python 3.10+. Example:
  python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio SC-Button-Studio-v2.1.9-to-Plugin.zip --out SC-Smart-Deck-Custom.streamDeckPlugin
 """
 from __future__ import annotations
+from auto_pages_profile import PROFILE, build_profile
 import argparse, pathlib, zipfile, json, hashlib, io, zlib, struct, base64, re, sys
 ROOT=pathlib.Path(__file__).resolve().parent
 PREFIX='com.jbj.sc-smart-deck.sdPlugin/'
@@ -100,7 +101,16 @@ def prepared_runtime(old):
     newend="return studioState(id,state)||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
     if code.count(oldend)!=1:raise ValueError('Control renderer hook not found')
     code=code.replace(oldend,newend,1)
-    manifest=json.loads(old.read(PREFIX+'manifest.json'));manifest['Version']='0.2.43.5'
+    # Auto-routing is a special render branch; use its actual armed/paused state.
+    oldroute="if(id==='context_switch'){if(isAutoPage(key))return labelImage"
+    newroute="if(id==='context_switch'){const custom=studioState(id,state==='on'?'armed':state==='off'?'paused':'unknown');if(custom)return custom;if(isAutoPage(key))return labelImage"
+    if code.count(oldroute)!=1:raise ValueError('Routing renderer hook not found')
+    code=code.replace(oldroute,newroute,1)
+    oldend2="return studioState(id,state)||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
+    newend2="if(['context','ship_identity'].includes(id)){if(state==='unknown'||state==='unavailable')return studioState(id,'no_data')||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());return imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());}return studioState(id,state)||imageFor(id,state,settings,telemetry?.context(),telemetry?.ship());"
+    if code.count(oldend2)!=1:raise ValueError('Context missing-state hook not found')
+    code=code.replace(oldend2,newend2,1)
+    manifest=json.loads(old.read(PREFIX+'manifest.json'));manifest['Version']='0.2.43.6'
     return {PREFIX+'manifest.json':json.dumps(manifest,ensure_ascii=False,indent=2).encode(),need:code.encode(),PREFIX+'bin/studio-runtime.js':(ROOT.parent/'src'/'numeric-compositor.js').read_bytes()+b'\n'+(ROOT/'studio-runtime.js').read_bytes()}
 
 def main():
@@ -156,6 +166,7 @@ def main():
                 if not isinstance(dyn.get('pattern'),str) or '{{value}}' not in dyn['pattern']:raise ValueError('Missing dynamic token')
             compiled['states'][fid+'::'+st]=v
         additions=prepared_runtime(old)
+        additions[PROFILE]=build_profile(old,studio,transfer,decode_png)
         additions[PREFIX+'bin/studio-render-data.json']=json.dumps(compiled,separators=(',',':')).encode()
         a.out.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(a.out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as dest:
@@ -163,7 +174,7 @@ def main():
                 if member.filename in additions:dest.writestr(member,additions.pop(member.filename))
                 else:dest.writestr(member,old.read(member.filename))
             for name,content in additions.items():dest.writestr(name,content)
-        print(f'Created {a.out} (manifest v0.2.43.5) with {len(stateDefs)} state overrides for {len(funcs)} functions. Original plugin and profile unchanged.')
+        print(f'Created {a.out} (manifest v0.2.43.6) with {len(stateDefs)} state overrides for {len(funcs)} functions. Original source archives unchanged; new bundled profile has approved artwork.')
         print('Install by opening the new .streamDeckPlugin in Stream Deck after backing up your current plugin/profile.')
 if __name__=='__main__':
     try:main()

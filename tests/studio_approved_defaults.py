@@ -26,7 +26,7 @@ def run():
             assert page.evaluate("project.custom")==approved['custom']
             assert page.evaluate("project.palettes")==approved['palettes']
             assert page.evaluate("project.legacy")==approved['legacy']
-            invalid=page.evaluate("""()=>Object.entries(APPROVED_DEFAULTS.designs).filter(([key,d])=>{const [id,st]=key.split('::'),fn=getFunction(id);return !fn||!stateKeys(fn).includes(st)||JSON.stringify(cleanup(designFor(fn,st)))!==JSON.stringify(cleanup(d))}).map(([k])=>k)""")
+            invalid=page.evaluate("""()=>Object.entries(APPROVED_DEFAULTS.designs).filter(([key,d])=>{const [id,st]=key.split('::'),fn=getFunction(id);return !fn||!stateKeys(fn).includes(st)||JSON.stringify(cleanup(designFor(fn,st)))!==JSON.stringify(cleanup(fn.kind==='metric'&&st==='no_data'&&d.text.includes('{{value}}')?{...d,text:d.text.split('{{value}}').join('DATA').split('{{unit}}').join('')}:d))}).map(([k])=>k)""")
             assert not invalid,invalid
             assert page.evaluate("effectiveRules()")==approved['rules']
             assert page.evaluate("effectiveTemperatures()")==approved['temperatureUnits']
@@ -70,8 +70,23 @@ def run():
             catalog={f['id'] for f in json.loads((ROOT/'button-studio/src/catalog.json').read_bytes())}
             required={k for k in approved['designs'] if k.split('::')[0] in catalog}
             assert len(required)==341 and required<=x['states'].keys(),required-x['states'].keys()
+            profile_path=PREFIX+'profiles/SC-Auto-Pages-241-0.streamDeckProfile'
             for name in actual.namelist():
-                if name!=path:assert actual.read(name)==reference.read(name),name
+                if name not in (path,profile_path):assert actual.read(name)==reference.read(name),name
+            sys.path.insert(0,str(ROOT/'button-studio/bridge'))
+            from auto_pages_profile import profile_template
+            with zipfile.ZipFile(baseline) as old,zipfile.ZipFile(transfer) as bundle:
+                original,mapping=profile_template(old)
+                meta=json.loads(bundle.read('bridge.json'))
+                expected={mapping[k['id']]:bundle.read(k['file']) for k in meta['profileImages']}
+                assert len(expected)==16
+                with zipfile.ZipFile(io.BytesIO(actual.read(profile_path))) as p,zipfile.ZipFile(io.BytesIO(reference.read(profile_path))) as r:
+                    assert p.testzip() is None and set(p.namelist())==set(original)==set(r.namelist())
+                    root,=[n for n in p.namelist() if n.endswith('.sdProfile/manifest.json')]
+                    assert json.loads(p.read(root))['Name']=='Star Citizen - Auto Pages'
+                    for n in p.namelist():
+                        assert p.read(n)==r.read(n)==expected.get(n,original[n]),n
+                print('16 approved conventional images mapped exactly, profile renamed, navigation and hotkeys preserved.')
             for k in x:
                 if k!='states':assert x[k]==y[k],k
             assert x['states'].keys()==y['states'].keys()

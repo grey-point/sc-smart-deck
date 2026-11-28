@@ -797,7 +797,7 @@ function nativeTransferMeta(fn,d,state){
  const flight=PLUGIN_FLIGHT_METRICS.has(metric);
  return {layout:'native-55',precision:PLUGIN_METRIC_PRECISION[fn.metric]??0,maxLength:flight?6:5,maxWidth:flight&&level==='normal'&&!['hydrogen','boost','altitude','g_force','external_temp','radiation','intoxication','temp','health','hunger','oxygen','thirst'].includes(metric)?250:210};
 }
-async function createPluginTransfer(){if(dirty)commitDesign(false);const configured=new Map();for(const [key,d] of Object.entries(effectiveDesigns())){const split=key.lastIndexOf('::');if(split<0)continue;const id=key.slice(0,split),st=key.slice(split+2),fn=getFunction(id);if(!fn||!stateKeys(fn).includes(st)||!CATALOG.some(f=>f.id===id))continue;if(!configured.has(id))configured.set(id,{fn,states:{}});configured.get(id).states[st]=d;}
+async function createPluginTransfer(){if(dirty)commitDesign(false);const configured=new Map();for(const [key,d] of Object.entries(effectiveDesigns())){const split=key.lastIndexOf('::');if(split<0)continue;const id=key.slice(0,split),st=key.slice(split+2),fn=getFunction(id);if(!fn||!stateKeys(fn).includes(st)||!CATALOG.some(f=>f.id===id))continue;if(!configured.has(id))configured.set(id,{fn,states:{}});configured.get(id).states[st]=clone(designFor(fn,st));}
  for(const id of [...new Set([...Object.keys(effectiveRules()),...Object.keys(effectiveTemperatures())])]){const fn=getFunction(id);if(fn?.kind==='metric'&&CATALOG.some(x=>x.id===id)){if(!configured.has(id))configured.set(id,{fn,states:{}});const target=configured.get(id);for(const st of stateKeys(fn))if(!target.states[st])target.states[st]=clone(designFor(fn,st));}}
  // Approved atmospheric readout policy is a complete function-family update.
  // Ship it when exporting, even when the user has not individually saved each
@@ -807,7 +807,7 @@ async function createPluginTransfer(){if(dirty)commitDesign(false);const configu
   const target=configured.get('breathable');
   for(const st of ['on','off','unknown'])if(!target.states[st])target.states[st]=clone(designFor(atmosphere,st));
  }
- if(!configured.size){notify('Plugin transfer needs a saved plugin function/state. Custom folder keys can be exported as PNGs, then assigned to your Stream Deck profile.');return;}
+ if(!configured.size){notify('Plugin transfer needs a saved plugin function/state. Unassigned custom keys can be exported as PNGs, then assigned to your Stream Deck profile.');return;}
  // One global, explicit visual policy for telemetry loss. The whole transferred
  // plugin needs this mapping, not only the function whose art was customized.
  // ON/OFF and thresholds remain selective, but both status defaults are included
@@ -834,7 +834,7 @@ async function createPluginTransfer(){if(dirty)commitDesign(false);const configu
  for(const {fn,states} of configured.values()){
   if(fn.kind==='metric')for(const st of stateKeys(fn))if(!states[st])states[st]=clone(designFor(fn,st));
  }
- await document.fonts.load('34px "UAV OSD Sans Mono Embedded"');const files=[],metadata={format:'SC-BUTTON-STUDIO-PLUGIN-BRIDGE',version:1,studioVersion:'2.2.1',pluginVersion:DEPLOYMENT.pluginVersion,sourceProfile:DEPLOYMENT.profileName,created:new Date().toISOString(),functions:[],states:[]},fonts=new Map();
+ await document.fonts.load('34px "UAV OSD Sans Mono Embedded"');const files=[],metadata={format:'SC-BUTTON-STUDIO-PLUGIN-BRIDGE',version:1,studioVersion:'2.2.1',pluginVersion:DEPLOYMENT.pluginVersion,sourceProfile:DEPLOYMENT.profileName,created:new Date().toISOString(),functions:[],states:[],profileImages:[]},fonts=new Map();
  for(const [id,{fn,states}] of configured){metadata.functions.push({id,kind:fn.kind,runtime:fn.runtime||id,metric:fn.metric||null,warning:fn.warning||null,digits:fn.digits||0,unit:fn.unit||'',displayUnit:displayUnitFor(fn),displayTransform:isTemperature(fn)?(tempUnit(fn)==='F'?'c_to_f':'identity'):(fn.pluginDisplayTransform||'identity'),rules:fn.kind==='metric'?clone(getRules(fn)):[],rulesCustomized:Object.hasOwn(effectiveRules(),id)});
   for(const [state,d0] of Object.entries(states)){const d=cleanup(d0),dynamic=fn.kind==='metric'&&state!=='no_data'&&['editable','deployed'].includes(d.mode);const copy=clone(d);await prepareExportImages(fn,copy,state);const native=dynamic?nativeTransferMeta(fn,d,state):null;const c=document.createElement('canvas');drawDesign(c,fn,copy,state,null,!!native);const bytes=new Uint8Array(await(await blobForCanvas(c)).arrayBuffer());const filename=`templates/${slug(id)}__${slug(state)}.png`;files.push({name:filename,data:bytes});const record={functionId:id,state,file:filename,dynamic:null};
    // Transfer also carries the exact raw canvas buffer, deflate-compressed by
@@ -850,6 +850,16 @@ async function createPluginTransfer(){if(dirty)commitDesign(false);const configu
    }metadata.states.push(record);
   }
  }
+ // Apply conventional artwork to the exact mapped slots in a new bundled profile.
+ for(const [key] of Object.entries(effectiveDesigns())){
+  const [id,state]=key.split('::'),fn=getFunction(id);
+  if(fn?.kind!=='profile'||state!=='default')continue;
+  const d=cleanup(designFor(fn,state));await prepareExportImages(fn,d,state);
+  const c=document.createElement('canvas');drawDesign(c,fn,d,state,null);
+  const file='profile-images/'+id+'.png';
+  files.push({name:file,data:new Uint8Array(await(await blobForCanvas(c)).arrayBuffer())});
+  metadata.profileImages.push({id,file});
+ }
  const atlas={};for(const [size] of fonts){atlas[String(size)]={};for(const [ch,g] of Object.entries(ASSETS.metricGlyphs.glyphs)){const advance=ch==='.'?14:ASSETS.metricGlyphs.advance;atlas[String(size)][ch]={w:g.w,h:55,dx:(advance-g.w)/2,dy:-27.5,advance,alpha:g.alpha};}}
  files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.2.1 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});return {blob:zipPack(files),files,metadata,atlas,states:metadata.states.length,functions:metadata.functions.length};
 }
@@ -864,8 +874,8 @@ async function exportPluginBridge(){
   const transfer=await createPluginTransfer();
   if(!transfer)return;
   const installer=await generateBrowserInstaller(transfer);
-  download(installer,'SC-Smart-Deck-v0.2.43.5-Button-Studio.streamDeckPlugin');
-  notify(`Plugin generated: ${transfer.states} states across ${transfer.functions} functions.`);
+  download(installer,'SC-Smart-Deck-v0.2.43.6-Button-Studio.streamDeckPlugin');
+  notify(`Plugin generated: ${transfer.states} states across ${transfer.functions} functions; ${transfer.metadata.profileImages.length} profile images.`);
  }finally{button.disabled=false;button.textContent=label;}
 }
 function migrateNumericLayouts(){

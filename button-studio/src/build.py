@@ -24,6 +24,7 @@ def prepared_plugin_data():
     import hashlib, io, json, sys, zipfile
     sys.path.insert(0, str(ROOT.parent / 'bridge'))
     from apply_button_studio import prepared_runtime
+    from auto_pages_profile import browser_profile_template
     original = (ROOT.parent.parent / 'recovery' / 'SC-Smart-Deck-v0.2.43-LIVE.zip').read_bytes()
     assert hashlib.sha256(original).hexdigest() == '64dacfa9af69b813c7182a8583914da843bc8a89acb683d62dba627df33dd21c'
     with zipfile.ZipFile(io.BytesIO(original)) as outer:
@@ -31,7 +32,7 @@ def prepared_plugin_data():
             additions = prepared_runtime(old)
             entries = {name: old.read(name) for name in old.namelist()}
             entries.update(additions)
-            return json.dumps({'format':'SC-STUDIO-PREPARED-RUNTIME','version':'0.2.43.5','files':[[name,base64.b64encode(data).decode('ascii')] for name,data in sorted(entries.items())]},separators=(',',':'))
+            return json.dumps({'format':'SC-STUDIO-PREPARED-RUNTIME','version':'0.2.43.6','profile':browser_profile_template(old),'files':[[name,base64.b64encode(data).decode('ascii')] for name,data in sorted(entries.items())]},separators=(',',':'))
 
 html = source_text('index.template.html')
 replacements = {

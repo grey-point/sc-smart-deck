@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual Studio browser export and existing bridge, locally in CI."""
 import base64, hashlib, io, json, pathlib, subprocess, tempfile, zipfile, zlib, sys
+import io
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'button-studio/bridge'))
@@ -224,10 +225,10 @@ def run():
             assert len(compiled['states'])==len(states)
             changed={name for name in old.namelist() if old.read(name)!=new.read(name)}
             added=set(new.namelist())-set(old.namelist())
-            assert changed=={prefix+'manifest.json',prefix+'bin/plugin.js'},changed
+            assert changed=={prefix+'manifest.json',prefix+'bin/plugin.js',prefix+'profiles/SC-Auto-Pages-241-0.streamDeckProfile'},changed
             assert added=={prefix+'bin/studio-runtime.js',prefix+'bin/studio-render-data.json'},added
             assert set(old.namelist())<=set(new.namelist())
-            assert json.loads(new.read(prefix+'manifest.json'))['Version']=='0.2.43.5'
+            assert json.loads(new.read(prefix+'manifest.json'))['Version']=='0.2.43.6'
             for filename in [prefix+'bin/plugin.js',prefix+'bin/studio-runtime.js']:
                 f=out/pathlib.Path(filename).name
                 f.write_bytes(new.read(filename))
@@ -256,7 +257,11 @@ console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));"
             compiled_path=prefix+'bin/studio-render-data.json'
             for name in reference.namelist():
                 if name!=compiled_path:
-                    assert actual.read(name)==reference.read(name),name
+                    if name.endswith('/SC-Auto-Pages-241-0.streamDeckProfile'):
+                        with zipfile.ZipFile(io.BytesIO(actual.read(name))) as ap,zipfile.ZipFile(io.BytesIO(reference.read(name))) as rp:
+                            assert set(ap.namelist())==set(rp.namelist())
+                            assert all(ap.read(n)==rp.read(n) for n in ap.namelist())
+                    else:assert actual.read(name)==reference.read(name),name
             x=json.loads(actual.read(compiled_path));y=json.loads(reference.read(compiled_path))
             assert x.keys()==y.keys()
             for k in x:
@@ -267,7 +272,7 @@ console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));"
                 assert zlib.decompress(base64.b64decode(v['rgbaZ']))==zlib.decompress(base64.b64decode(w['rgbaZ'])),k
                 assert {a:b for a,b in v.items() if a!='rgbaZ'}=={a:b for a,b in w.items() if a!='rgbaZ'},k
         print('Browser one-click installer matches independent Python bridge: all runtime files, metadata, artwork and raw pixels.')
-        print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
+        print('Bridge generated an isolated package; original source bytes preserved; derived Auto Pages profile renamed.')
         # Check that the bridge refuses a changed plugin with the same declared version,
         # and rejects duplicate state IDs or inconsistent raw buffers from transfers.
         def reject(plugin, bundle, reason):

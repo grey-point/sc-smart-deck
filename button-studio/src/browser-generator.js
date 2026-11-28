@@ -5,7 +5,7 @@ function fromBase64Bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 async function generateBrowserInstaller(transfer){
  if(!globalThis.crypto?.subtle||typeof CompressionStream!=='function')throw Error('Use a current browser over HTTPS to generate plugins.');
  const base=JSON.parse(document.getElementById('dataPluginBase').textContent);
- if(base.format!=='SC-STUDIO-PREPARED-RUNTIME'||base.version!=='0.2.43.5')throw Error('Invalid prepared runtime');
+ if(base.format!=='SC-STUDIO-PREPARED-RUNTIME'||base.version!=='0.2.43.6')throw Error('Invalid prepared runtime');
  const {metadata,atlas,files}=transfer;
  if(metadata.pluginVersion!=='0.2.43'||metadata.functions.length>100||metadata.states.length>1000)throw Error('Incompatible transfer');
  const byName=new Map(files.map(x=>[x.name,x.data]));
@@ -23,6 +23,15 @@ async function generateBrowserInstaller(transfer){
   compiled.states[key]={hash:digest.slice(0,24),png:'data:image/png;base64,'+base64Bytes(bytes),rgbaZ:base64Bytes(raw),dynamic:item.dynamic};
  }
  const entries=base.files.map(([name,data])=>({name,data:fromBase64Bytes(data)}));
+ // The original profile template is verified at maintainer build time. Replace only mapped PNG members.
+ const profile=base.profile,profileFiles=new Map(profile.files.map(([name,data])=>[name,fromBase64Bytes(data)])),seen=new Set();
+ for(const item of metadata.profileImages||[]){
+  const target=profile.mapping[item.id],bytes=byName.get(item.file);
+  if(!target||seen.has(item.id)||item.file!=='profile-images/'+item.id+'.png'||!(bytes instanceof Uint8Array)||bytes.length>2000000||!profileFiles.has(target))throw Error('Invalid profile image mapping');
+  profileFiles.set(target,bytes);seen.add(item.id);
+ }
+ const profileEntry=entries.find(e=>e.name===profile.path);if(!profileEntry)throw Error('Missing bundled profile');
+ profileEntry.data=new Uint8Array(await zipPack([...profileFiles].map(([name,data])=>({name,data}))).arrayBuffer());
  const path='com.jbj.sc-smart-deck.sdPlugin/bin/studio-render-data.json';
  if(entries.some(e=>e.name===path))throw Error('Unexpected existing render data');
  entries.push({name:path,data:JSON.stringify(compiled)});

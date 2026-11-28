@@ -23,3 +23,6 @@ The explicit G-force >5 boundary is now reflected in candidate Studio defaults a
 
 ## First-test candidate
 Editable swatch management restored per field: add current custom hex, remove saved swatch without altering selected design, reset palette independently; persist via project backup/import. Historical profile identity keys preserved. Browser-only Generate plugin verified; distribute downloadable HTML without hosting.
+
+## Profile synchronization
+All 360 owner-approved designs remain exact factory presets. Existing conventional profile artwork must flow into newly generated Auto Pages profiles without altering key assignments, hotkeys, page routes or original recovery archive. Display name must omit R5. Unassigned custom folder designs are not placed without explicit direction. Dynamic routing states must use Studio when configured; live ship/context labels retain telemetry.

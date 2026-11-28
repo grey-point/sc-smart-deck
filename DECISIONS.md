@@ -32,3 +32,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - The later owner backup saved 2026-11-28T03:09:59.483Z supersedes the first v2.2.1 factory-default snapshot. Preserve exact bytes and previous revision in history; no further behavior changes for this update.
 
 - Owner backup dated 2026-11-28T03:19:09.856Z supersedes previous approved snapshot. Use UTC timestamp in exported backup filenames to avoid ambiguity among browser downloads.
+
+- Owner locked 360 exact designs; generated derivative Auto Pages profile now uses verified page/folder coordinate and original image digest mapping, not stale source action IDs. Rename display name only; preserve routing identifiers. No placement guessed for unassigned custom folders. Live identity/context strings remain runtime-owned.
