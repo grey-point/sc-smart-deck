@@ -1,20 +1,18 @@
 {
   "name": "sc-smart-deck",
-  "version": "0.2.8",
+  "version": "0.2.43",
   "private": true,
   "type": "module",
-  "description": "LIVE-first Star Citizen Stream Deck: telemetry-aware buttons with Windows keyboard fallback",
+  "description": "SC Smart Deck LIVE runtime and Button Studio recovery workspace",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check com.jbj.sc-smart-deck.sdPlugin/bin/live-schema.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/proto.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/game.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/state.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/input.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/plugin.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/features.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/schema-cache.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/catalog.js && node --check com.jbj.sc-smart-deck.sdPlugin/ui/inspector.js && node --check com.jbj.sc-smart-deck.sdPlugin/ui/image-import.js && node --check com.jbj.sc-smart-deck.sdPlugin/bin/artwork-file.js",
-    "pack": "npx -y -p @elgato/cli@latest streamdeck pack com.jbj.sc-smart-deck.sdPlugin -o dist -f",
-    "validate": "npx -y -p @elgato/cli@latest streamdeck validate com.jbj.sc-smart-deck.sdPlugin",
-    "profiles": "npm run catalog && python tools/build-test-profiles.py",
-    "prepack": "npm run profiles",
-    "prevalidate": "npm run profiles",
-    "catalog": "node tools/build-catalog.mjs"
+    "test:baseline": "node tests/live-baseline-smoke.mjs",
+    "test:studio": "node --test tests/button-studio-regression.test.mjs",
+    "check": "python tools/package_live.py --out dist/validation",
+    "pack": "python tools/package_live.py",
+    "build:studio": "python button-studio/src/build.py"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   }
 }

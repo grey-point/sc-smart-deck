@@ -9,3 +9,6 @@ Runtime: com.jbj.sc-smart-deck.sdPlugin/; current main is legacy 0.2.8. Candidat
 Contract to finalize: canonical function/state IDs, exact PNGs, dynamic metric layers and glyphs, thresholds (precedence/inclusivity), unknown/unavailable/stale states, flash/transition aliases, dimensions, hashes, unit and rounding rules, coverage manifest. No fallback artwork substitution to conceal missing designs. Validate actual complete exports before building production adapter.
 
 Release flow: source + assets + versioned configuration -> validation -> offline Studio and installable plugin -> owner approval -> publication. Release Studio and runtime versions independently; document compatibility pairing.
+
+## Current recovered runtime
+The recovery branch contains the exact v0.2.43 runtime at 0cf9119046123871e00898b849d5d64efa7961ef. Root scripts now build from existing source without regenerating catalogs or profiles. Main is still historical. See PROJECT_STATUS.md for current state.

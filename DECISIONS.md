@@ -11,3 +11,6 @@
 | 2026-11-27 | GitHub carries project memory | New sessions read status, requirements and evidence before changes |
 
 Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option; re-created visual artwork in plugin packaging. Preserve historical source while auditing migration completeness.
+
+| 2026-11-27 | Exact LIVE v0.2.43 import is recovered runtime baseline | All 233 files verified; no runtime edits |
+| 2026-11-27 | Disable legacy generation hooks and automatic publishing | Protect recovered bytes; separate validation from release |

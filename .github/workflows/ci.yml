@@ -1,56 +1,39 @@
-name: Test and package
+name: Validate SC Smart Deck
 on:
   push:
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  build:
-    if: github.ref_name != 'audit/button-studio-v2-1-9-regressions' && github.head_ref != 'audit/button-studio-v2-1-9-regressions'
+  baseline:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Generate isolated context test profiles
-        run: npm run profiles
-      - name: Run local protocol tests
-        run: npm test
-      - name: Check JavaScript syntax
-        run: npm run check
-      - name: Validate plugin manifest
-        run: npm run validate
-      - name: Package for Stream Deck
-        run: npm run pack
-      - name: Name installer archive
-        id: version
+      - name: Verify version agreement
         run: |
-          version=$(node -p "require('./package.json').version")
-          echo "archive=SC-Smart-Deck-v${version}-LIVE" >> "$GITHUB_OUTPUT"
-      - name: Upload plugin installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.version.outputs.archive }}
-          path: dist/*.streamDeckPlugin
-
-  recovery:
-    if: github.ref_name == 'audit/button-studio-v2-1-9-regressions' || github.head_ref == 'audit/button-studio-v2-1-9-regressions'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const root=JSON.parse(fs.readFileSync('package.json')); const p=JSON.parse(fs.readFileSync('com.jbj.sc-smart-deck.sdPlugin/package.json')); const m=JSON.parse(fs.readFileSync('com.jbj.sc-smart-deck.sdPlugin/manifest.json')); assert.equal(root.version,p.version); assert.equal(root.version,m.Version.split('.').slice(0,3).join('.'));"
+      - name: Verify runtime and Studio function IDs
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; import {CONTROLS} from './com.jbj.sc-smart-deck.sdPlugin/bin/catalog.js'; assert.deepEqual(Object.keys(CONTROLS).sort(),JSON.parse(fs.readFileSync('button-studio/src/catalog.json')).map(x=>x.id).sort());"
+      - name: Baseline smoke tests
+        run: npm run test:baseline
       - name: Studio regression gates
-        run: node --test tests/button-studio-regression.test.mjs
-      - name: Validate recovered runtime if imported
+        run: npm run test:studio
+      - name: Validate and verify repeatable packaging (no release)
         run: |
-          version=$(node -p "require('./com.jbj.sc-smart-deck.sdPlugin/manifest.json').Version")
-          if [ "$version" = "0.2.43.0" ]; then
-            node tests/live-baseline-smoke.mjs
-            python tools/package_live.py --out /tmp/recovery-validation
-            python tools/package_live.py --out /tmp/recovery-repeat
-            cmp /tmp/recovery-validation/*.zip /tmp/recovery-repeat/*.zip
-          else
-            echo "Recovery source import pending; legacy installer packaging suppressed."
-          fi
+          python tools/package_live.py --out /tmp/recovery-validation
+          python tools/package_live.py --out /tmp/recovery-repeat
+          cmp /tmp/recovery-validation/*.zip /tmp/recovery-repeat/*.zip
+  historical-regression-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run full inherited test suite against recovered runtime
+        run: npm test

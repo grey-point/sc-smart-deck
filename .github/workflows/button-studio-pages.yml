@@ -1,10 +1,5 @@
 name: Publish Button Studio
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'button-studio/**'
-      - '.github/workflows/button-studio-pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    # Recovery freeze: only change this gate after explicit owner approval.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -9,3 +9,5 @@ Required before recovery approval:
 4. Check complete transfer export, independent border colors, static and dynamic artwork, archive references, schema, syntax, reproducibility and Stream Deck validation.
 5. Verify Windows/physical Stream Deck and LIVE game behavior on disposable profile before claiming hardware compatibility. Owner approval required for installation and production promotion.
 6. Record source commit, Studio version, plugin version, SHA-256 and test outcome for every release. CI artifact is not a production release.
+
+Import workflow 46088781644 passed on Node 24: 233 byte-identical files, runtime smoke tests and deterministic packaging. New CI independently gates version alignment, catalog parity, Studio tests and runtime packaging; inherited regression suite runs as a separate audit job (not silently ignored). Full legacy suite result pending. Hardware and visual tests remain outstanding.

@@ -1,28 +1,25 @@
 # Current project status — 2026-11-27
 
-**Recovery freeze.** [Issue #20](https://github.com/grey-point/sc-smart-deck/issues/20) is the durable task ledger. [PR #19](https://github.com/grey-point/sc-smart-deck/pull/19) is the sole working branch for the recovery documentation and Studio regression gates.
+**Recovery freeze.** [Issue #20](https://github.com/grey-point/sc-smart-deck/issues/20) is the task ledger; [draft PR #19](https://github.com/grey-point/sc-smart-deck/pull/19) is the recovery workspace.
 
 | Component | State |
 |---|---|
-| Main | fa51d42b1ccdd62f2bdf6253b77cac235c522857; Studio v2.1.9 source, plugin v0.2.8 |
-| Studio v2.1.9 | Candidate baseline identified by repository README; offline build passed; exact released HTML comparison pending |
-| LIVE v0.2.43 | Exact owner installer recovered and hash verified; GitHub import pending |
-| Auto Pages | Studio deployment data identifies 22 pages, 224 actions, 57 plugin keys, 41 unique functions; owner export received and ZIP integrity verified; exact Studio reconciliation pending |
-| Regression gates | Commit 378202ea2b0ea7d2c1a82b412c5a1e3a61234677; CI runs 46039725951 and 46039747850 succeeded |
-| Pages | Offline build and artifact upload succeeded; configure-pages failed; deploy skipped |
-| Tags/releases | No tag refs or published releases found |
-| Browser designs | Local storage not accessible here; owner backup required before migration |
+| Main | fa51d42b1ccdd62f2bdf6253b77cac235c522857; unchanged, historical plugin v0.2.8 |
+| Studio | v2.1.9 source; offline build passes; exact release comparison and visual audit pending |
+| LIVE runtime | v0.2.43.0, original 233 files imported at 0cf9119046123871e00898b849d5d64efa7961ef; checksum, byte comparison, Node 24 smoke tests and repeatable packaging passed |
+| Original installer | recovery/SC-Smart-Deck-v0.2.43-LIVE.zip preserved in GitHub; hash verified |
+| Auto Pages profile | Owner export verified: 22 pages/folders, 224 actions, 57 plugin keys, 167 PNGs all present in Studio audit registry. Raw owner export retained outside GitHub |
+| Catalog | Identical 83 runtime and Studio function IDs |
+| CI | Import run 46088781644 succeeded; full inherited regression suite compatibility audit and updated baseline CI pending |
+| Pages | Previous configure-pages failure; deployment disabled during recovery |
+| Browser designs | Local storage not accessible; backup if personalized edits exist before migration |
+| Release | No production release or installation authorized |
 
-## Next action
+## Next actions
 
-Import verified owner installer into recovery branch, using existing migration importer and preserving exact original ZIP. If hash differs, preserve both and investigate archive layers; never disable integrity checks merely to pass. Before applying migration, diff the importer/packager against current Studio source and prevent packaging v0.2.8 as the recovered release. Recover exact Studio backup and v2.1.10 audit instructions, then perform runtime and artwork reconciliation.
+1. Inspect new CI results, distinguish obsolete assertions from actual runtime regressions. Do not change recovered bytes merely to satisfy old tests.
+2. Review v2.1.10 border audit requirements and legacy branch unique changes; verify artwork and threshold behavior with actual browser and export tests.
+3. Complete runtime/Studio contract, including known G-force and quantum-fuel differences, before implementing generator. Preserve baseline unchanged.
+4. Validate hardware behavior and agree release gates; owner approval required for promotion or deletion.
 
-Do not start integrated plugin generation or renderer changes until source recovery. No branch deletions or production promotion.
-
-## Owner archive received
-Studio v2.1.8 ZIP integrity and 330 image hashes independently verified; three core data files match main byte-for-byte. See RECOVERY.md. Original v0.2.43 installer is recovered; GitHub source import and optional personal Studio backup remain outstanding. Auto Pages profile export received and validated; see RECOVERY.md. No rollback.
-
-Use the term Auto Pages profile, not its historical revision suffix.
-
-## Verified installer checkpoint
-All 233 files recovered in workspace, archive SHA-256 matches expected. Studio/runtime 83 IDs match exactly; all 167 Auto Pages profile PNGs match historical audit registry. Reproduced G-force and quantum fuel threshold differences. Existing migration tools copied to recovery workspace. No source commit yet; no production deployment.
+The original installer, Studio source and Auto Pages export are recovered. No further uploads required for the runtime. Personal Studio backup optional if edits exist. Historical evidence remains in RECOVERY.md.
