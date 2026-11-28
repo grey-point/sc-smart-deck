@@ -748,7 +748,7 @@ function nativeTransferMeta(fn,d,state){
  const flight=PLUGIN_FLIGHT_METRICS.has(metric);
  return {layout:'native-55',precision:PLUGIN_METRIC_PRECISION[fn.metric]??0,maxLength:flight?6:5,maxWidth:flight&&level==='normal'&&!['hydrogen','boost','altitude','g_force','external_temp','radiation','intoxication','temp','health','hunger','oxygen','thirst'].includes(metric)?250:210};
 }
-async function exportPluginBridge(){if(dirty)commitDesign(false);const configured=new Map();for(const [key,d] of Object.entries(project.designs)){const split=key.lastIndexOf('::');if(split<0)continue;const id=key.slice(0,split),st=key.slice(split+2),fn=getFunction(id);if(!fn||!stateKeys(fn).includes(st)||!CATALOG.some(f=>f.id===id))continue;if(!configured.has(id))configured.set(id,{fn,states:{}});configured.get(id).states[st]=d;}
+async function createPluginTransfer(){if(dirty)commitDesign(false);const configured=new Map();for(const [key,d] of Object.entries(project.designs)){const split=key.lastIndexOf('::');if(split<0)continue;const id=key.slice(0,split),st=key.slice(split+2),fn=getFunction(id);if(!fn||!stateKeys(fn).includes(st)||!CATALOG.some(f=>f.id===id))continue;if(!configured.has(id))configured.set(id,{fn,states:{}});configured.get(id).states[st]=d;}
  for(const id of [...new Set([...Object.keys(project.rules),...Object.keys(project.temperatureUnits)])]){const fn=getFunction(id);if(fn?.kind==='metric'&&CATALOG.some(x=>x.id===id)){if(!configured.has(id))configured.set(id,{fn,states:{}});const target=configured.get(id);for(const st of stateKeys(fn))if(!target.states[st])target.states[st]=clone(designFor(fn,st));}}
  // Approved atmospheric readout policy is a complete function-family update.
  // Ship it when exporting, even when the user has not individually saved each
@@ -802,7 +802,28 @@ async function exportPluginBridge(){if(dirty)commitDesign(false);const configure
   }
  }
  const atlas={};for(const [size] of fonts){atlas[String(size)]={};for(const [ch,g] of Object.entries(ASSETS.metricGlyphs.glyphs)){const advance=ch==='.'?14:ASSETS.metricGlyphs.advance;atlas[String(size)][ch]={w:g.w,h:55,dx:(advance-g.w)/2,dy:-27.5,advance,alpha:g.alpha};}}
- files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.1.9 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});download(zipPack(files),'SC-Button-Studio-v2.1.9-to-Plugin.zip');notify(`Plugin transfer exported: ${metadata.states.length} custom states across ${metadata.functions.length} functions.`);
+ files.push({name:'bridge.json',data:JSON.stringify(metadata,null,2)},{name:'glyph-atlas.json',data:JSON.stringify(atlas)},{name:'README.txt',data:`SC Button Studio 2.1.9 -> Smart Deck plugin v${DEPLOYMENT.pluginVersion}\n\nThis transfer bundle is read by the v2.1 Python bridge (standard library only). It contains explicitly saved state designs plus the shared UNKNOWN/UNAVAILABLE visual defaults for all telemetry controls, user-modified threshold rules, static PNGs and font-derived numeric glyph masks. All ON/OFF artwork and game hotkeys are unchanged.\n\nUse: python apply_button_studio.py --plugin com.jbj.sc-smart-deck.streamDeckPlugin --studio <this-transfer.zip> --out SC-Smart-Deck-Custom.streamDeckPlugin\n\nThe output is a new installation package, not an in-place mutation of Stream Deck or your profile. Back up the installed plugin before replacing it.\n`});return {blob:zipPack(files),states:metadata.states.length,functions:metadata.functions.length};
+}
+// Use the same transfer and certified bridge for local and standalone workflows.
+async function exportPluginBridge(){
+ const button=$('exportBridge'),token=document.querySelector('meta[name="sc-local-generator"]')?.content;
+ if(button.disabled)return;
+ const label=button.textContent;
+ button.disabled=true;button.textContent=token?'Generating…':'Exporting…';
+ notify(token?'Generating local plugin package…':'Preparing plugin transfer…');
+ try{
+  const transfer=await createPluginTransfer();
+  if(!transfer)return;
+  if(token){
+   const response=await fetch('/generate-plugin',{method:'POST',headers:{'Content-Type':'application/zip','X-SC-Generator-Token':token},body:transfer.blob});
+   if(!response.ok)throw Error((await response.text()).slice(0,200)||'Local builder failed');
+   download(await response.blob(),'SC-Smart-Deck-v0.2.43.5-Button-Studio.streamDeckPlugin');
+   notify(`Plugin package generated: ${transfer.states} states across ${transfer.functions} functions.`);
+  }else{
+   download(transfer.blob,'SC-Button-Studio-v2.1.9-to-Plugin.zip');
+   notify(`Plugin transfer exported: ${transfer.states} custom states across ${transfer.functions} functions.`);
+  }
+ }finally{button.disabled=false;button.textContent=label;}
 }
 function migrateNumericLayouts(){
  // Earlier versions rendered the numeric value as a second title line at the
@@ -825,5 +846,5 @@ function enforceFontBaseline218(){
  for(const item of project.legacy||[])if(item?.design)item.design.fontSize=EDITABLE_LABEL_FONT_PX;
  project.fontBaseline218=true;saveProject();
 }
-function initial(){renderDeploymentSummary();migrateNumericLayouts();migrateSavedLegacy();enforceFontBaseline218();updateCounts();wire();const fn=getFunction(selectedFunction);if(fn?.kind==='metric')selectState(selectedFunction,'caution');else selectState('gear','on');document.fonts.load('34px "UAV OSD Sans Mono Embedded"').then(scheduleDraw).catch(()=>notify('Exact UAV OSD Sans Mono font could not load.'));}
+function initial(){if(document.querySelector('meta[name="sc-local-generator"]')){$('exportBridge').textContent='Generate plugin';$('exportBridge').title='Generate a new local installation package without installing it.';}renderDeploymentSummary();migrateNumericLayouts();migrateSavedLegacy();enforceFontBaseline218();updateCounts();wire();const fn=getFunction(selectedFunction);if(fn?.kind==='metric')selectState(selectedFunction,'caution');else selectState('gear','on');document.fonts.load('34px "UAV OSD Sans Mono Embedded"').then(scheduleDraw).catch(()=>notify('Exact UAV OSD Sans Mono font could not load.'));}
 initial();

@@ -58,3 +58,6 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test Studio browser persistence and actual plugin transfer
         run: python tests/studio_browser_transfer.py
+
+      - name: Test actual one-click local Studio installer generation
+        run: python tests/studio_local_generator.py

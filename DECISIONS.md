@@ -20,3 +20,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Studio state override wins when present; remaining runtime/scoped artwork follows original behavior. Preserve routing, labels and static profile layout, defer further precedence changes pending explicit design scope.
 
 - Owner approved promoting validated recovered development baseline to main. No production release, installation, or deletion. Use a single new branch for integrated generator.
+
+- Integrated generator uses a standard-library local Python service (stable loopback port 8765) instead of duplicating builder code in JavaScript or publishing an external backend. Python prerequisite and origin migration documented. Existing standalone flow remains.

@@ -25,3 +25,6 @@ For ordinary controls the current bridge uses the Studio state override when pre
 ## Remaining requirements
 
 The historical accepted color/label requirements for lights, doors, decoupling and transitional states must be checked per source asset before changing artwork. Editable palette management remains a known historical UX regression. No new interpretation of ambiguous door command labels or coupling polarity. Preserve exact visuals until a specific change is authorized. Record release-scope decisions in PROJECT_STATUS.md. 
+
+## Integrated generator candidate
+Local launcher serves the same offline Studio on loopback only, passes the exact transfer to the original Python bridge with verified archived baseline, and returns a new installer. No alternative renderer. Stable origin for persistence; one-time backup/import required when changing origins. Standalone transfer remains available. New end-to-end tests pending.
