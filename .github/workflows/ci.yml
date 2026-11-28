@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
+    if: github.ref_name != 'audit/button-studio-v2-1-9-regressions' && github.head_ref != 'audit/button-studio-v2-1-9-regressions'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,3 +32,25 @@ jobs:
         with:
           name: ${{ steps.version.outputs.archive }}
           path: dist/*.streamDeckPlugin
+
+  recovery:
+    if: github.ref_name == 'audit/button-studio-v2-1-9-regressions' || github.head_ref == 'audit/button-studio-v2-1-9-regressions'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Studio regression gates
+        run: node --test tests/button-studio-regression.test.mjs
+      - name: Validate recovered runtime if imported
+        run: |
+          version=$(node -p "require('./com.jbj.sc-smart-deck.sdPlugin/manifest.json').Version")
+          if [ "$version" = "0.2.43.0" ]; then
+            node tests/live-baseline-smoke.mjs
+            python tools/package_live.py --out /tmp/recovery-validation
+            python tools/package_live.py --out /tmp/recovery-repeat
+            cmp /tmp/recovery-validation/*.zip /tmp/recovery-repeat/*.zip
+          else
+            echo "Recovery source import pending; legacy installer packaging suppressed."
+          fi

@@ -1,0 +1,53 @@
+name: Import verified LIVE recovery baseline
+on:
+  push:
+    branches: ['audit/button-studio-v2-1-9-regressions']
+    paths: ['recovery/SC-Smart-Deck-v0.2.43-LIVE*.zip']
+permissions:
+  contents: write
+concurrency:
+  group: live-recovery-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/audit/button-studio-v2-1-9-regressions'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact original installer and import into isolated checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(recovery/SC-Smart-Deck-v0.2.43-LIVE*.zip)
+          test "${#files[@]}" = 1
+          echo "64dacfa9af69b813c7182a8583914da843bc8a89acb683d62dba627df33dd21c  ${files[0]}" | sha256sum -c -
+          python tools/import_live_baseline.py "${files[0]}" --replace
+          node tests/live-baseline-smoke.mjs
+          python tools/package_live.py --out /tmp/recovery-validation
+          python tools/package_live.py --out /tmp/recovery-repeat
+          cmp /tmp/recovery-validation/*.zip /tmp/recovery-repeat/*.zip
+      - name: Verify extracted bytes against archive and commit only plugin source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, zipfile, io
+          inputs=list(pathlib.Path('recovery').glob('SC-Smart-Deck-v0.2.43-LIVE*.zip'))
+          assert len(inputs)==1
+          with zipfile.ZipFile(inputs[0]) as outer:
+              with zipfile.ZipFile(io.BytesIO(outer.read('com.jbj.sc-smart-deck.streamDeckPlugin'))) as inner:
+                  files={x.filename:inner.read(x) for x in inner.infolist() if not x.is_dir()}
+          actual={p.as_posix():p.read_bytes() for p in pathlib.Path('com.jbj.sc-smart-deck.sdPlugin').rglob('*') if p.is_file()}
+          assert len(files)==233 and files==actual
+          print('All 233 extracted files verified byte-for-byte.')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- com.jbj.sc-smart-deck.sdPlugin/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "recovery: import byte-exact LIVE v0.2.43 runtime"
+          git push origin HEAD:refs/heads/audit/button-studio-v2-1-9-regressions
