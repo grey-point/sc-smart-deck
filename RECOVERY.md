@@ -17,8 +17,8 @@ GitHub API returned four branches, all reported unprotected, 16 PR records (two 
 | Studio source | button-studio/src + README on main | v2.1.9 recovery candidate |
 | Catalog | button-studio/src/catalog.json blob a968c15f761ce48648ab775b80384028829c952b | 83-function catalog reported by prior audit; runtime parity pending |
 | Artwork manifest | button-studio/src/artwork-manifest.json blob 1fe7dbc6e28a9840fa8563374f8bb9f099fb12e9; data-parts chunks | 823 identities reported by prior audit; completeness and source-exact comparison pending |
-| R5 reconciliation | button-studio/src/r5-reconciliation.json blob 4294cc00406294bdde0736f64570cfbc749a920c | 60 repairs, 71 intentionally preserved entries |
-| R5 deployment | button-studio/src/deployment.json blob 6807841a4eb35599f7dd7ed3b7437a9e01abb6b9 | References plugin 0.2.43; not actual profile bytes |
+| Auto Pages reconciliation | button-studio/src/r5-reconciliation.json blob 4294cc00406294bdde0736f64570cfbc749a920c | 60 repairs, 71 intentionally preserved entries |
+| Auto Pages deployment | button-studio/src/deployment.json blob 6807841a4eb35599f7dd7ed3b7437a9e01abb6b9 | References plugin 0.2.43; not actual profile bytes |
 | Runtime | main package.json 0.2.8; plugin manifest 0.2.8.0 | Historical only; not v0.2.43 |
 | Migration logic | migration branch tools/import_live_baseline.py, tools/package_live.py, tests/live-baseline-smoke.mjs, docs/studio-plugin-migration.md and CI changes | Candidate recovery tooling; not yet executed |
 | Plugin transfer bridge | button-studio/bridge (Python, PowerShell, cmd, JS) | Preserve until final generator contract validated |
@@ -43,7 +43,10 @@ Importer records expected **outer installer SHA-256** `64dacfa9af69b813c7182a858
 
 ## Recovered owner-supplied Studio v2.1.8 ZIP (2026-11-27)
 - Filename: SC-Smart-Deck-Button-Studio-v2.1.8(1).zip; 25,284,811 bytes; SHA-256 `81e3648f4c4eca3eacda7e6725578b7e7cba2ea6cf618c9e6ecf843ea5ea8b4e`. ZIP CRC integrity passed; 370 entries.
-- Independently verified all 330 audit PNG SHA-256 hashes match the full registry exactly. Catalog (83), artwork manifest (823), and R5 reconciliation file have byte-identical Git blob IDs to main. Source and standalone HTML included; separate font file omitted, embedded in HTML. Do not distribute font.
-- Audit report identifies original R5 and plugin 0.2.43, 224 actions/22 pages, 57 plugin keys/41 functions, 167 saved PNGs, 322 runtime source paths, 99 metric shells. These are historical audit results; no rerun of browser or hardware tests here.
+- Independently verified all 330 audit PNG SHA-256 hashes match the full registry exactly. Catalog (83), artwork manifest (823), and Auto Pages reconciliation file have byte-identical Git blob IDs to main. Source and standalone HTML included; separate font file omitted, embedded in HTML. Do not distribute font.
+- Audit report identifies original Auto Pages and plugin 0.2.43, 224 actions/22 pages, 57 plugin keys/41 functions, 167 saved PNGs, 322 runtime source paths, 99 metric shells. These are historical audit results; no rerun of browser or hardware tests here.
 - Threshold audit JSON records 1672 comparisons, zero mismatches; text-layer sweep records 50 states, zero outside-text changes. README records fixed 34px text, separate 55px numeric glyphs, both fuel families normal/caution <=75/warning <=50/critical <=25/no data, one-time migration, and tested bridge output 0.2.43.5. Four power-life/gravity source states excluded from automatic text decomposition. Preserve originals.
 - ZIP contains neither original installer/profile nor personalized Studio project backup. It is a historical Studio distribution, not those inputs. Owner should retain original ZIP; raw archive not uploaded to GitHub in this session. v2.1.9 remains candidate baseline; no rollback.
+
+## Owner-supplied Auto Pages profile (2026-11-27)
+Original export received; SHA-256 `d032aceb8d802e6eefd313c456bc08b16f9bdc111d3a476779486a53023f9357`, 1,631,832 bytes, 239 ZIP entries, CRC integrity passed. Independently counted 22 page/folder manifests, 224 actions, 57 Smart Deck actions, 119 hotkeys, 22 page navigation actions, 13 parent and 13 child folder actions, 167 PNG files; all relative state-image references resolve. 40 explicit function/system identifiers plus two defaulted keys, consistent with earlier 41-function inventory including default. Plugin action metadata includes historical versions through 0.2.43.0; it does not establish installed runtime bytes. Raw profile preserved as supplied by owner, not committed or modified; contains device and local configuration metadata. Compare full image hashes and action mappings with Studio audit before certifying exact equivalence.
