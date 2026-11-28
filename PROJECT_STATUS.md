@@ -7,7 +7,7 @@
 | Main | fa51d42b1ccdd62f2bdf6253b77cac235c522857; Studio v2.1.9 source, plugin v0.2.8 |
 | Studio v2.1.9 | Candidate baseline identified by repository README; offline build passed; exact released HTML comparison pending |
 | LIVE v0.2.43 | Intended runtime baseline, original installer not recovered in this session |
-| R5 | Studio deployment data identifies 22 pages, 224 actions, 57 plugin keys, 41 unique functions; original profile backup not verified |
+| Auto Pages | Studio deployment data identifies 22 pages, 224 actions, 57 plugin keys, 41 unique functions; owner export received and ZIP integrity verified; exact Studio reconciliation pending |
 | Regression gates | Commit 378202ea2b0ea7d2c1a82b412c5a1e3a61234677; CI runs 46039725951 and 46039747850 succeeded |
 | Pages | Offline build and artifact upload succeeded; configure-pages failed; deploy skipped |
 | Tags/releases | No tag refs or published releases found |
@@ -20,4 +20,6 @@ Recover actual SC-Smart-Deck-v0.2.43-LIVE.zip from owner or prior artifact stora
 Do not start integrated plugin generation or renderer changes until source recovery. No branch deletions or production promotion.
 
 ## Owner archive received
-Studio v2.1.8 ZIP integrity and 330 image hashes independently verified; three core data files match main byte-for-byte. See RECOVERY.md. Original v0.2.43 installer and personal Studio backup remain outstanding. No rollback.
+Studio v2.1.8 ZIP integrity and 330 image hashes independently verified; three core data files match main byte-for-byte. See RECOVERY.md. Original v0.2.43 installer and personal Studio backup remain outstanding. Auto Pages profile export received and validated; see RECOVERY.md. No rollback.
+
+Use the term Auto Pages profile, not its historical revision suffix.
