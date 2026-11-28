@@ -40,3 +40,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Supersede prior 360-design snapshot with exact owner backup saved 2026-11-28T04:27:10.685Z; 373 designs. Preserve existing generator behavior and validate all 26 assigned profile images.
 
 - Owner backup saved 2026-11-28T04:29:35.711Z supersedes the previous 373-design snapshot; unbreathable atmosphere interior yellow. Preserve exact bytes and earlier history.
+
+- Supersede previous defaults with exact owner backup saved 2026-11-28T05:18:28.190Z. Preserve all artwork and rules as supplied; no inferred corrections.

@@ -5,12 +5,12 @@ from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'button-studio/src/approved-defaults.json'
 PREFIX='com.jbj.sc-smart-deck.sdPlugin/'
-EXPECTED_SHA='b4e3d4652e30ffc57c32ac5526a6e34cee651c929e09dfcb2db1c5f0a5f74778'
+EXPECTED_SHA='6c47b253bf74c183d4f3d15283fc316bb76c989f11fb2ee652fb271d64a38773'
 
 def run():
     assert hashlib.sha256(SOURCE.read_bytes()).hexdigest()==EXPECTED_SHA
     approved=json.loads(SOURCE.read_bytes())['project']
-    assert len(approved['designs'])==373 and len(approved['rules'])==11 and len(approved['custom'])==3
+    assert len(approved['designs'])==379 and len(approved['rules'])==11 and len(approved['custom'])==3
     with tempfile.TemporaryDirectory() as tmp:
         out=pathlib.Path(tmp)
         with sync_playwright() as p:
@@ -73,7 +73,7 @@ def run():
             x=json.loads(actual.read(path));y=json.loads(reference.read(path))
             catalog={f['id'] for f in json.loads((ROOT/'button-studio/src/catalog.json').read_bytes())}
             required={k for k in approved['designs'] if k.split('::')[0] in catalog}
-            assert len(required)==344 and required<=x['states'].keys(),required-x['states'].keys()
+            assert len(required)==350 and required<=x['states'].keys(),required-x['states'].keys()
             profile_path=PREFIX+'profiles/SC-Auto-Pages-241-0.streamDeckProfile'
             for name in actual.namelist():
                 if name==PREFIX+'manifest.json':
@@ -103,5 +103,5 @@ def run():
                 w=y['states'][k]
                 assert zlib.decompress(base64.b64decode(v['rgbaZ']))==zlib.decompress(base64.b64decode(w['rgbaZ'])),k
                 assert {a:b for a,b in v.items() if a!='rgbaZ'}=={a:b for a,b in w.items() if a!='rgbaZ'},k
-            print(f'All 373 approved presets restored; 344 approved plugin states included; {len(x["states"])} total states match reference installer.')
+            print(f'All 379 approved presets restored; 350 approved plugin states included; {len(x["states"])} total states match reference installer.')
 if __name__=='__main__':run()

@@ -37,3 +37,6 @@ Both v2.2.2 installer/profile export validation runs (46103418381, 46103412536) 
 
 ### Revised owner backup, Nov 27 23:29 ET
 Exact backup saved 2026-11-28T04:29:35.711Z supersedes the 23:27 snapshot. Blob 9940e9fec9969b4cafdedabe5a5a2072b8e94ce7; SHA256 b4e3d4652e30ffc57c32ac5526a6e34cee651c929e09dfcb2db1c5f0a5f74778. All 373 designs and settings retained. Sole semantic change: breathable::off interiorColor #FFFFFF -> #FEFE00. No generator, threshold, palette, layout or assignment changes. Validation pending.
+
+### Revised owner backup, Nov 28 00:18 ET
+Prior v2.2.2 runs 46107871914 and 46107867636 passed. Latest backup saved 2026-11-28T05:18:28.190Z, exact blob b3a5282a8082e803d3cb38205dbffd839eff91da; SHA256 6c47b253bf74c183d4f3d15283fc316bb76c989f11fb2ee652fb271d64a38773. 379 designs (350 plugin states, 26 conventional profile images, 3 unassigned custom folders), six new custom threshold states, three revised existing designs, revised rules. No designs removed. Browser reported file:// multiple downloads denied; advised user to permit downloads for local Studio and retry. No generator code changes; updated snapshot validation pending.
