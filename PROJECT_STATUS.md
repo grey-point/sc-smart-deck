@@ -1,21 +1,12 @@
 # Current project status
 
-Recovery candidate: PR #19. Issue #20 is the tracking ledger.
+**Recovered development baseline approved and promoted to main.** No production installation or publication authorized.
 
-| Component | Status |
-|---|---|
-| Original LIVE runtime v0.2.43 | Recovered, 233/233 byte-identical |
-| Studio | v2.1.9 lineage; recovery corrections on PR #19 |
-| Auto Pages profile | Recovered and verified, 22 pages / 224 actions / 167 images; owner export not modified |
-| Catalog | 83/83 IDs agree |
-| CI | 46092116777 and 46092112762 passed every job at f1c5570; 53 exact numeric comparisons, 134 templates / 55 functions, five historical frame SHA256 matches |
-| Consolidation | Incorporated latest main documentation commit 5ca89d40b44e3ddb3c5c6e09c552b901844121ac; no main changes from recovery |
-| Candidate defaults | Approved G-force >5 corrected in Studio/transfer; complete configured metric families; terminology corrected in visible UI. New tests pending |
-| Release | No production approval; no deployment, no installation, no profile edits |
+- Original LIVE runtime v0.2.43: all 233 files byte-identical to archived installer.
+- Button Studio: v2.1.9 lineage with recovery corrections. 83 function IDs match the runtime.
+- Auto Pages: original export verified (22 pages, 224 actions, 167 PNGs); not modified.
+- Final validation: runs 46092532872 and 46092528916 passed at commit 098388353986065202f650cef2c571dc9a0416b2. Includes 53 exact numeric preview comparisons, 134 transfer templates / 55 functions, five historical border source hashes, complete metric families and corrected G-force >5.
+- Main fast-forwarded from 5ca89d40b44e3ddb3c5c6e09c552b901844121ac to validated recovery commit 098388353986065202f650cef2c571dc9a0416b2. All historical branch refs preserved. No deploy.
+- Next milestone: integrated one-click plugin generation using the existing validated bridge. Keep it in a dedicated development branch until verified. Preserve standalone transfer and project backup paths.
 
-## Next actions
-1. Verify consolidation CI and resolve any actual failure. Preserve archived baseline and old project IDs.
-2. Review current visual-default policy and outstanding historical UI requirements. See REQUIREMENTS.md and docs/Studio-Plugin-Contract.md.
-3. Present owner with a clean recovery promotion decision. Merge only after explicit approval. Integrate one-click generator as next controlled development milestone, not as another independent renderer.
-
-Latest validated evidence: both 46092116777 and 46092112762. The scope is automated source, browser and simulated runtime testing, not physical hardware certification. No further uploads required. Local personalized Studio backup remains optional if edits exist.
+See REQUIREMENTS.md and docs/Studio-Plugin-Contract.md for remaining visual/UX requirements and scope. Hardware testing remains outstanding. Local personalized design data can be imported from an existing Studio project backup.

@@ -1,6 +1,6 @@
 # Studio / LIVE runtime contract
 
-This is the recovery candidate's build contract, not an installation approval.
+This is the approved recovered development baseline's build contract, not an installation approval.
 
 ## Sources of truth
 
@@ -20,7 +20,7 @@ For ordinary controls the current bridge uses the Studio state override when pre
 - Exact archived byte verification; 83 catalog IDs; all tests; actual browser preview/adapter comparison and historical frame hashes.
 - Preserve local project backups and historical branches, including unfinished legacy swatch requirement; never reset user data.
 - The current transfer and Python bridge are validated components, not yet a one-click Studio installer generator. A final integrated generator should invoke the same contract and preserve this tested path rather than invent a new rendering engine.
-- Physical Stream Deck and current LIVE game testing require the owner's environment. No automatic installation or production release. Explicit owner approval needed for promotion.
+- Physical Stream Deck and current LIVE game testing require the owner's environment. No automatic installation or production release. Explicit owner approval needed for production installation and publication.
 
 ## Remaining requirements
 

@@ -18,3 +18,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Preserve latest main documentation changes as a two-parent recovery merge; do not promote main yet.
 - Complete configured metric family exports eliminate stale severity fallback; explicit G-force and quantum defaults included. Original runtime remains immutable.
 - Studio state override wins when present; remaining runtime/scoped artwork follows original behavior. Preserve routing, labels and static profile layout, defer further precedence changes pending explicit design scope.
+
+- Owner approved promoting validated recovered development baseline to main. No production release, installation, or deletion. Use a single new branch for integrated generator.
