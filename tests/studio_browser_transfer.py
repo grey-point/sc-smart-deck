@@ -228,7 +228,7 @@ def run():
             assert changed=={prefix+'manifest.json',prefix+'bin/plugin.js',prefix+'profiles/SC-Auto-Pages-241-0.streamDeckProfile'},changed
             assert added=={prefix+'bin/studio-runtime.js',prefix+'bin/studio-render-data.json'},added
             assert set(old.namelist())<=set(new.namelist())
-            assert json.loads(new.read(prefix+'manifest.json'))['Version']=='0.2.43.6'
+            assert json.loads(new.read(prefix+'manifest.json'))['Version']==json.loads(zipfile.ZipFile(transfer).read('bridge.json'))['installerVersion']
             for filename in [prefix+'bin/plugin.js',prefix+'bin/studio-runtime.js']:
                 f=out/pathlib.Path(filename).name
                 f.write_bytes(new.read(filename))
@@ -261,6 +261,11 @@ console.log(JSON.stringify(cases.map(c=>studioMetric(c.id,c.value,'normal'))));"
                         with zipfile.ZipFile(io.BytesIO(actual.read(name))) as ap,zipfile.ZipFile(io.BytesIO(reference.read(name))) as rp:
                             assert set(ap.namelist())==set(rp.namelist())
                             assert all(ap.read(n)==rp.read(n) for n in ap.namelist())
+                    elif name==prefix+'manifest.json':
+                        a=json.loads(actual.read(name));b=json.loads(reference.read(name))
+                        av=a.pop('Version');bv=b.pop('Version')
+                        assert a==b and tuple(map(int,av.split('.')))>tuple(map(int,bv.split('.')))
+                        assert av in browser_package.name
                     else:assert actual.read(name)==reference.read(name),name
             x=json.loads(actual.read(compiled_path));y=json.loads(reference.read(compiled_path))
             assert x.keys()==y.keys()

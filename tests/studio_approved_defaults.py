@@ -55,6 +55,10 @@ def run():
             with page.expect_download(timeout=240000) as dl:
                 page.evaluate("async()=>{const t=await createPluginTransfer();download(t.blob,'reference.zip')}")
             transfer=out/'reference.zip';dl.value.save_as(str(transfer))
+            with page.expect_download(timeout=240000) as dl:
+                page.locator('#exportProfile').click()
+            standalone=out/'profile.streamDeckProfile';dl.value.save_as(str(standalone))
+            assert dl.value.suggested_filename=='Star Citizen - Auto Pages.streamDeckProfile'
             assert not errors,errors
             browser.close()
         with zipfile.ZipFile(ROOT/'recovery/SC-Smart-Deck-v0.2.43-LIVE.zip') as archive:
@@ -72,7 +76,11 @@ def run():
             assert len(required)==341 and required<=x['states'].keys(),required-x['states'].keys()
             profile_path=PREFIX+'profiles/SC-Auto-Pages-241-0.streamDeckProfile'
             for name in actual.namelist():
-                if name not in (path,profile_path):assert actual.read(name)==reference.read(name),name
+                if name==PREFIX+'manifest.json':
+                    a=json.loads(actual.read(name));b=json.loads(reference.read(name))
+                    av=a.pop('Version');bv=b.pop('Version')
+                    assert a==b and tuple(map(int,av.split('.')))<tuple(map(int,bv.split('.')))
+                elif name not in (path,profile_path):assert actual.read(name)==reference.read(name),name
             sys.path.insert(0,str(ROOT/'button-studio/bridge'))
             from auto_pages_profile import profile_template
             with zipfile.ZipFile(baseline) as old,zipfile.ZipFile(transfer) as bundle:
@@ -86,7 +94,8 @@ def run():
                     assert json.loads(p.read(root))['Name']=='Star Citizen - Auto Pages'
                     for n in p.namelist():
                         assert p.read(n)==r.read(n)==expected.get(n,original[n]),n
-                print('16 approved conventional images mapped exactly, profile renamed, navigation and hotkeys preserved.')
+                assert standalone.read_bytes()==actual.read(profile_path)
+                print('16 approved conventional images mapped exactly, profile renamed, separate profile export identical, navigation and hotkeys preserved.')
             for k in x:
                 if k!='states':assert x[k]==y[k],k
             assert x['states'].keys()==y['states'].keys()

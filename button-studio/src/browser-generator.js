@@ -1,3 +1,13 @@
+function validInstallerVersion(v){return typeof v==='string'&&/^0\.3\.\d{1,5}\.\d{1,5}$/.test(v)&&Number(v.split('.')[2])<=65535&&Number(v.split('.')[3])<43200;}
+async function buildBrowserProfile(profile,metadata,byName){
+ const profileFiles=new Map(profile.files.map(([name,data])=>[name,fromBase64Bytes(data)])),seen=new Set();
+ for(const item of metadata.profileImages||[]){
+  const target=profile.mapping[item.id],bytes=byName.get(item.file);
+  if(!target||seen.has(item.id)||item.file!=='profile-images/'+item.id+'.png'||!(bytes instanceof Uint8Array)||bytes.length>2000000||!profileFiles.has(target))throw Error('Invalid profile image mapping');
+  profileFiles.set(target,bytes);seen.add(item.id);
+ }
+ return zipPack([...profileFiles].map(([name,data])=>({name,data})));
+}
 // Browser packaging only. Runtime patching is performed once at build time by
 // the same verified Python bridge; all artwork comes from the Studio transfer.
 function base64Bytes(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);}
@@ -24,14 +34,12 @@ async function generateBrowserInstaller(transfer){
  }
  const entries=base.files.map(([name,data])=>({name,data:fromBase64Bytes(data)}));
  // The original profile template is verified at maintainer build time. Replace only mapped PNG members.
- const profile=base.profile,profileFiles=new Map(profile.files.map(([name,data])=>[name,fromBase64Bytes(data)])),seen=new Set();
- for(const item of metadata.profileImages||[]){
-  const target=profile.mapping[item.id],bytes=byName.get(item.file);
-  if(!target||seen.has(item.id)||item.file!=='profile-images/'+item.id+'.png'||!(bytes instanceof Uint8Array)||bytes.length>2000000||!profileFiles.has(target))throw Error('Invalid profile image mapping');
-  profileFiles.set(target,bytes);seen.add(item.id);
- }
- const profileEntry=entries.find(e=>e.name===profile.path);if(!profileEntry)throw Error('Missing bundled profile');
- profileEntry.data=new Uint8Array(await zipPack([...profileFiles].map(([name,data])=>({name,data}))).arrayBuffer());
+ const profileEntry=entries.find(e=>e.name===base.profile.path);if(!profileEntry)throw Error('Missing bundled profile');
+ profileEntry.data=new Uint8Array(await (await buildBrowserProfile(base.profile,metadata,byName)).arrayBuffer());
+ const manifestEntry=entries.find(e=>e.name==='com.jbj.sc-smart-deck.sdPlugin/manifest.json');
+ if(!manifestEntry||!validInstallerVersion(metadata.installerVersion))throw Error('Invalid installer version');
+ const manifest=JSON.parse(new TextDecoder().decode(manifestEntry.data));manifest.Version=metadata.installerVersion;
+ manifestEntry.data=new TextEncoder().encode(JSON.stringify(manifest,null,2));
  const path='com.jbj.sc-smart-deck.sdPlugin/bin/studio-render-data.json';
  if(entries.some(e=>e.name===path))throw Error('Unexpected existing render data');
  entries.push({name:path,data:JSON.stringify(compiled)});

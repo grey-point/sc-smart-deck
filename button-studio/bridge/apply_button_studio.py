@@ -166,6 +166,12 @@ def main():
                 if not isinstance(dyn.get('pattern'),str) or '{{value}}' not in dyn['pattern']:raise ValueError('Missing dynamic token')
             compiled['states'][fid+'::'+st]=v
         additions=prepared_runtime(old)
+        version=transfer.get('installerVersion','0.2.43.6')
+        if version!='0.2.43.6':
+            if not isinstance(version,str) or not re.fullmatch(r'0\.3\.\d{1,5}\.\d{1,5}',version) or int(version.split('.')[2])>65535 or int(version.split('.')[3])>=43200:raise ValueError('Invalid installer version')
+            manifest=json.loads(additions[PREFIX+'manifest.json'])
+            manifest['Version']=version
+            additions[PREFIX+'manifest.json']=json.dumps(manifest,ensure_ascii=False,indent=2).encode()
         additions[PROFILE]=build_profile(old,studio,transfer,decode_png)
         additions[PREFIX+'bin/studio-render-data.json']=json.dumps(compiled,separators=(',',':')).encode()
         a.out.parent.mkdir(parents=True,exist_ok=True)
@@ -174,7 +180,7 @@ def main():
                 if member.filename in additions:dest.writestr(member,additions.pop(member.filename))
                 else:dest.writestr(member,old.read(member.filename))
             for name,content in additions.items():dest.writestr(name,content)
-        print(f'Created {a.out} (manifest v0.2.43.6) with {len(stateDefs)} state overrides for {len(funcs)} functions. Original source archives unchanged; new bundled profile has approved artwork.')
+        print(f'Created {a.out} (manifest v{version}) with {len(stateDefs)} state overrides for {len(funcs)} functions. Original source archives unchanged; new bundled profile has approved artwork.')
         print('Install by opening the new .streamDeckPlugin in Stream Deck after backing up your current plugin/profile.')
 if __name__=='__main__':
     try:main()

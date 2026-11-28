@@ -35,3 +35,5 @@ Owner-approved defaults v2.2.1 supersede historical visual/threshold defaults fo
 
 ## Profile synchronization correction
 The earlier exclusion of conventional profile images is superseded: browser generator and reference bridge now create a derivative bundled Auto Pages profile, rename its display name, and replace mapped approved images only. Exact original archive, all page/action manifests other than root Name, hotkeys, and routing IDs remain unchanged. Unassigned custom keys need explicit placement. Routing uses armed/paused images; context and ship no-data images use Studio; live context/ship labels remain dynamic. Generated manifest v0.2.43.6. Real installed profile replacement must be tested on device.
+
+Generated installers now carry a distinct monotonic four-part version from transfer metadata, while retaining the same plugin UUID and profile registration. Browser and reference bridge verify all non-version manifest fields and all artwork. Standalone profile export shares the exact same browser profile builder. Never silently modify the user's installed profile.
