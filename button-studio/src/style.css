@@ -279,3 +279,6 @@ html,body{background:#0d0d0d;color:var(--text)}
 .r5-state-entry strong{font-size:13px;text-transform:uppercase}.r5-state-entry small{font-size:11px;color:#aaa;overflow-wrap:anywhere}
 .r5-state-entry button{font-size:11px;white-space:normal}
 @media(max-width:700px){.r5-controls{grid-template-columns:1fr}.r5-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+
+/* Independent saved palettes; removal does not alter the current design. */
+.palette-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.palette-actions .btn{padding:4px 8px;font-size:11px}.swatch.removing::after{content:'×';position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:white;font-weight:700;border-radius:6px}.palette-actions button[aria-pressed=true]{outline:1px solid #999}

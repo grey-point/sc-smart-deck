@@ -15,3 +15,5 @@ Requires Node 24 and Python 3. No generated catalog or profile step may overwrit
 - `npm run build:studio`: offline Studio HTML.
 
 No profile installation, Pages publishing, public asset exposure or production release until explicit owner approval. Historical behavior differences are recorded, not silently fixed. See [TESTING.md](TESTING.md) and the [Studio/runtime contract](docs/Studio-Plugin-Contract.md).
+
+Button Studio v2.2.0 test candidate: downloadable self-contained HTML with browser-native plugin generation and editable palettes. CI uploads a private artifact after tests. No hosting or external deployment.

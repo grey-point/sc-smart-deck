@@ -1,6 +1,6 @@
 # SC Smart Deck Button Studio
 
-Open the hosted Studio in a current browser, design buttons, click **Generate plugin**, and download the installer. No local Python, server, repository checkout, or manual transfer required for users.
+Download the private CI test artifact, extract the single HTML file, and open it in a current browser, design buttons, click **Generate plugin**, and download the installer. No local Python, server, repository checkout, or manual transfer required for users.
 
 ## Build (maintainers only)
 
@@ -8,8 +8,8 @@ Open the hosted Studio in a current browser, design buttons, click **Generate pl
 
 ## Saved designs
 
-Designs remain in browser-local storage under the existing project key. Moving to a new hosted origin may require importing an existing project backup once. Keep the permanent URL stable. No user projects are uploaded.
+Designs remain in browser-local storage under the existing project key. Moving to a different file path or browser may require importing an existing project backup. Keep the downloaded HTML at a stable location. No user projects are uploaded.
 
-## Hosting and installation
+## Test download and installation
 
-Hosting must preserve access controls for the private repository's original graphics, font and embedded runtime/profile artifacts. Do not publish them to an unprotected public URL. Generation downloads a package only; it does not install it or modify your current Auto Pages profile. Current hardware/LIVE testing is still required.
+No hosting is planned. Download the private GitHub Actions artifact named SC-Button-Studio-v2.2.0-Test after validation succeeds. Extract the HTML and open it in a modern Chromium browser. Generation downloads a package only; it does not install it or modify your current Auto Pages profile. Current hardware/LIVE testing is still required.

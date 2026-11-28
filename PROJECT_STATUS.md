@@ -13,3 +13,6 @@ See REQUIREMENTS.md and docs/Studio-Plugin-Contract.md for remaining visual/UX r
 
 ## Web delivery milestone
 Owner rejected local launcher as user workflow. Browser-native packaging now uses build-time prepared runtime from the existing bridge, same Studio artwork/metadata, and existing ZIP writer. No user Python or service. Local prototype retained in history only; independent reference bridge remains. Browser-vs-reference full package equivalence test added; CI pending. Hosting requires protected permanent URL because the bundle includes original graphics/font and runtime/profile artifacts.
+
+## First-test candidate v2.2.0
+Browser generation and exact reference equivalence passed both 46094535776 and 46094531126. Owner chose a downloadable offline HTML rather than hosting. No Netlify. Restored seven independent editable palettes with legacy border/interior palette import, project backup and reload persistence; fixed duplicate custom folder IDs after deletion; corrected misleading metric unit instruction. Preserved all design IDs and archived runtime. Actual browser UX checks and private CI artifact packaging added; pending final validation. No deployment.

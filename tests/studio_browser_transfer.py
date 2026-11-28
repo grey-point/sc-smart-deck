@@ -63,7 +63,7 @@ def run():
             print('Border mask audit:',json.dumps(border,sort_keys=True))
             # Edit a disposable project via the actual UI, then reload to test persistence.
             page.evaluate("selectState('gear','on')")
-            page.locator('#editText').fill('GEAR\\nTEST')
+            page.locator('#editText').fill('GEAR\nTEST')
             page.locator('#borderStyle').select_option('hollow-thick')
             for field,value in [('hollowExteriorHex','#00FE00'),('hollowInnerHex','#FE0000'),('interiorHex','#FFFFFF')]:
                 page.locator('#'+field).fill(value)
@@ -75,9 +75,51 @@ def run():
             page.reload(wait_until='load',timeout=120000)
             page.evaluate("document.fonts.ready")
             page.evaluate("selectState('gear','on')")
-            assert page.locator('#editText').input_value()=='GEAR\\nTEST'
+            assert page.locator('#editText').input_value()=='GEAR\nTEST'
             assert page.locator('#hollowExteriorHex').input_value()=='#00FE00'
             assert page.locator('#hollowInnerHex').input_value()=='#FE0000'
+            # Exercise actual independent palette controls, persistence, and backup import.
+            page.locator('#hollowExteriorHex').fill('#123456')
+            page.locator('#hollowExteriorHex').press('Tab')
+            page.locator('#hollowExteriorAddColor').click()
+            assert page.locator('#hollowExteriorColors [data-color="#123456"]').count()==1
+            assert page.locator('#hollowInnerColors [data-color="#123456"]').count()==0
+            assert page.locator('#interiorColors [data-color="#123456"]').count()==0
+            page.locator('#hollowExteriorEditPalette').click()
+            page.locator('#hollowExteriorColors [data-color="#FFFFFF"]').click()
+            assert page.locator('#hollowExteriorColors [data-color="#FFFFFF"]').count()==0
+            assert page.locator('#hollowExteriorHex').input_value()=='#123456'
+            page.locator('#hollowExteriorEditPalette').click()
+            page.locator('#saveDesign').click()
+            page.reload(wait_until='load',timeout=120000)
+            page.evaluate("selectState('gear','on')")
+            assert page.locator('#hollowExteriorColors [data-color="#123456"]').count()==1
+            assert page.locator('#hollowExteriorColors [data-color="#FFFFFF"]').count()==0
+            with page.expect_download() as backup_dl:
+                page.locator('#exportProject').click()
+            backup=out/'project-backup.json'
+            backup_dl.value.save_as(str(backup))
+            page.locator('#hollowExteriorResetPalette').click()
+            assert page.locator('#hollowExteriorColors [data-color="#FFFFFF"]').count()==1
+            assert page.locator('#hollowExteriorColors [data-color="#123456"]').count()==0
+            page.once('dialog',lambda d:d.accept())
+            page.locator('#fileProject').set_input_files(str(backup))
+            page.wait_for_function("project.palettes.hollowExterior.includes('#123456')")
+            page.evaluate("selectState('gear','on')")
+            assert page.locator('#hollowExteriorColors [data-color="#123456"]').count()==1
+            assert page.locator('#hollowInnerHex').input_value()=='#FE0000'
+            # The library remains searchable and all original complete buttons accessible.
+            page.locator('#chooseSymbol').click()
+            page.locator('[data-pick="buttons"]').click()
+            assert page.evaluate("pickerItems().length")>=823
+            page.locator('#pickerSearch').fill('landing gear')
+            assert page.evaluate("pickerItems().length")>0
+            page.locator('#closePicker').click()
+            page.locator('[data-filter="in-use"]').click()
+            assert page.evaluate("fnList().some(f=>f.id==='gear')")
+            page.evaluate("selectGroupAndFn('gear','on')")
+            assert page.locator('#preview').is_visible()
+            print('Palette add/remove/reset, independent fields, reload, backup/import, gallery search and Auto Pages filter passed.')
             # Include an untouched deployed metric family in the real export and
             # capture exact browser previews before creating the derived runtime.
             previews=page.evaluate("""async () => {

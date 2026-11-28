@@ -28,3 +28,5 @@ The historical accepted color/label requirements for lights, doors, decoupling a
 
 ## Web generator candidate
 Browser packaging is the intended user workflow. Runtime patching occurs once at maintainer build time in the shared Python prepared_runtime function. Browser compiles only current Studio transfer data and packages those prepared bytes, with independent reference bridge equivalence gates. No second renderer, network backend, local service or user installation prerequisite. Hosted URL must be access-controlled; preserve local project storage and backups.
+
+Owner chose offline single-HTML distribution; do not use Netlify or publish to Pages. The browser-native generator passed exact independent bridge equivalence twice (46094535776, 46094531126). First-test candidate adds palettes and UX checks, private artifact pending.

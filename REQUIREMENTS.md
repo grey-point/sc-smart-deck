@@ -20,3 +20,6 @@ This is a recovery snapshot, not an authorization to implement. Preserve the exi
 
 ## Consolidation update
 The explicit G-force >5 boundary is now reflected in candidate Studio defaults and complete family transfer; original runtime provenance retained. Quantum family is always transferred. Existing profile identifiers remain stable while visible labels say Auto Pages. See docs/Studio-Plugin-Contract.md for current explicit ownership and remaining limitations.
+
+## First-test candidate
+Editable swatch management restored per field: add current custom hex, remove saved swatch without altering selected design, reset palette independently; persist via project backup/import. Historical profile identity keys preserved. Browser-only Generate plugin verified; distribute downloadable HTML without hosting.

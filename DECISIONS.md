@@ -24,3 +24,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Integrated generator uses a standard-library local Python service (stable loopback port 8765) instead of duplicating builder code in JavaScript or publishing an external backend. Python prerequisite and origin migration documented. Existing standalone flow remains.
 
 - Owner rejected local launcher user workflow. Replace it with browser-native packaging; share the exact runtime preparation function, retain independent Python reference for validation. Hosted delivery must not publicly expose private assets. Local prototype superseded in history.
+
+- Owner chose downloadable single HTML over hosting; Netlify prohibited. Restore independent swatches with project-local persistence and migration of prior v1 border/interior palettes. Private Actions artifact only after validation.
