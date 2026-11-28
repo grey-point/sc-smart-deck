@@ -1,0 +1,42 @@
+# Recovery evidence register — 2026-11-27
+
+## Branch inventory
+| Ref | Head | Relative to main | Disposition |
+|---|---|---|---|
+| main | fa51d42b1ccdd62f2bdf6253b77cac235c522857 | baseline | Preserve; mixed generations |
+| audit/button-studio-v2-1-9-regressions | 378202ea2b0ea7d2c1a82b412c5a1e3a61234677 | +1/-0 at audit | Existing working branch; PR 19 |
+| migration/v0.2.43-authoritative | 66d689ca367dbe68c40591443363220902427d36 | +2/-3 | Preserve; importer/packager only, no v0.2.43 source import |
+| feat/icon-studio-v1-2-1 | ccb55e24002daf327b3f253c752ced78e0140bd2 | +2/-8 | Preserve; legacy PR 12, compare useful unique fixes before retiring |
+
+GitHub API returned four branches, all reported unprotected, 17 PR records (two open), zero releases, zero tag refs. Historical merged PRs record Icon Studio v1/v1.1 (#7/#8), plugin progression v0.2.1–v0.2.8, and Button Studio publishing source (#18). Main recursive tree was not truncated. No history removed.
+
+## Asset inventory / authority matrix
+
+| Asset | Evidence | Authority status |
+|---|---|---|
+| Studio source | button-studio/src + README on main | v2.1.9 recovery candidate |
+| Catalog | button-studio/src/catalog.json blob a968c15f761ce48648ab775b80384028829c952b | 83-function catalog reported by prior audit; runtime parity pending |
+| Artwork manifest | button-studio/src/artwork-manifest.json blob 1fe7dbc6e28a9840fa8563374f8bb9f099fb12e9; data-parts chunks | 823 identities reported by prior audit; completeness and source-exact comparison pending |
+| R5 reconciliation | button-studio/src/r5-reconciliation.json blob 4294cc00406294bdde0736f64570cfbc749a920c | 60 repairs, 71 intentionally preserved entries |
+| R5 deployment | button-studio/src/deployment.json blob 6807841a4eb35599f7dd7ed3b7437a9e01abb6b9 | References plugin 0.2.43; not actual profile bytes |
+| Runtime | main package.json 0.2.8; plugin manifest 0.2.8.0 | Historical only; not v0.2.43 |
+| Migration logic | migration branch tools/import_live_baseline.py, tools/package_live.py, tests/live-baseline-smoke.mjs, docs/studio-plugin-migration.md and CI changes | Candidate recovery tooling; not yet executed |
+| Plugin transfer bridge | button-studio/bridge (Python, PowerShell, cmd, JS) | Preserve until final generator contract validated |
+| Legacy Studio | tools/icon-builder; docs/icon-recipe-schema.md; docs/icon-studio-v1.1-spec.md; PR 12 | Historical, audit for unique assets/features; do not merge blindly |
+| User projects | browser key sc-smart-deck-v2-config | Not in repository; preserve/export before moving origins |
+| Historical downloads | prior conversation records exact v0.2.43 ZIP filename; Library search found Studio v2.1.7 HTML only | Original latest ZIP and backup not accessible in current session |
+
+Importer records expected **outer installer SHA-256** `64dacfa9af69b813c7182a8583914da843bc8a89acb683d62dba627df33dd21c`, inner manifest 0.2.43.0, 233 files. These are requirements of the existing importer, not independently reverified bytes. A prior Studio v2.1.7 Library snippet references a different hash prefix (55b15635b4e4fb18); hash target/layer unknown. Investigate, do not treat as proof of corruption.
+
+## CI / deployment
+- Main run 45878859858 succeeded for historical plugin.
+- PR 19 runs 46039725951 and 46039747850 succeeded, including new regression tests.
+- Pages run 45878859773: checkout, build and upload success; configure-pages failure; Deploy skipped. No live publication proven. Do not enable until owner accepts possible public exposure.
+- CI currently packages on every push/PR and derives version from root package.json; this is not a release approval. No GitHub release published.
+
+## Unresolved
+1. Exact original v0.2.43 installer, profile and latest Studio user project backup; original full artwork archive versus Studio curated set.
+2. Determine runtime semantics and state coverage from actual source; compare threshold inclusivity, stale/no-data aliases, mappings and artwork hashes.
+3. Recover all accepted v2.1.10 border geometry decisions; current renderer has not been visually validated.
+4. Review older PR's seven changed files for unique useful assets/behavior; keep history until approval.
+5. Build final canonical artifact contract, test reproducibility, hardware and profile behavior, release gates.

@@ -1,0 +1,20 @@
+# Current project status — 2026-11-27
+
+**Recovery freeze.** [Issue #20](https://github.com/grey-point/sc-smart-deck/issues/20) is the durable task ledger. [PR #19](https://github.com/grey-point/sc-smart-deck/pull/19) is the sole working branch for the recovery documentation and Studio regression gates.
+
+| Component | State |
+|---|---|
+| Main | fa51d42b1ccdd62f2bdf6253b77cac235c522857; Studio v2.1.9 source, plugin v0.2.8 |
+| Studio v2.1.9 | Candidate baseline identified by repository README; offline build passed; exact released HTML comparison pending |
+| LIVE v0.2.43 | Intended runtime baseline, original installer not recovered in this session |
+| R5 | Studio deployment data identifies 22 pages, 224 actions, 57 plugin keys, 41 unique functions; original profile backup not verified |
+| Regression gates | Commit 378202ea2b0ea7d2c1a82b412c5a1e3a61234677; CI runs 46039725951 and 46039747850 succeeded |
+| Pages | Offline build and artifact upload succeeded; configure-pages failed; deploy skipped |
+| Tags/releases | No tag refs or published releases found |
+| Browser designs | Local storage not accessible here; owner backup required before migration |
+
+## Next action
+
+Recover actual SC-Smart-Deck-v0.2.43-LIVE.zip from owner or prior artifact storage; verify outer archive SHA-256 against migration importer, then inspect inner manifest and file inventory. If hash differs, preserve both and investigate archive layers; never disable integrity checks merely to pass. Before applying migration, diff the importer/packager against current Studio source and prevent packaging v0.2.8 as the recovered release. Recover exact Studio backup and v2.1.10 audit instructions, then perform runtime and artwork reconciliation.
+
+Do not start integrated plugin generation or renderer changes until source recovery. No branch deletions or production promotion.
