@@ -9,3 +9,5 @@ This is a recovery snapshot, not an authorization to implement. Preserve the exi
 - Recovered user notes: correct decoupled ON/OFF polarity; exterior lights ON thick green; closed doors thick red. Add orange thick severity for health, food, drugs, O2, H2O, temperature and REM. ALT yellow at 2500, red at 1000 (boundary test required); boost yellow <=50, red <=25; G-force yellow >3.5, red >5; density and heading normal/unknown only. H2 fuel yellow <=75, orange <=50; remaining thresholds incomplete, recover rather than guess.
 - Studio owns artwork and configured thresholds; plugin owns telemetry, state selection, hotkeys, page routing and device integration. No extra aesthetic renderer. Integrate export/generation once actual runtime baseline and export contract are verified.
 - Do not alter the personalized Auto Pages profile or install anything on the user's device as part of recovery. Preserve local designs using backup/import.
+
+- Recovered v2.1.8 archive and v2.1.9 catalog confirm both fuel families use caution <=75, warning <=50, critical <=25. G-force approved >5 remains different from catalog >=5; track as correction, not baseline change.

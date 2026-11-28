@@ -12,3 +12,5 @@ Release flow: source + assets + versioned configuration -> validation -> offline
 
 ## Current recovered runtime
 The recovery branch contains the exact v0.2.43 runtime at 0cf9119046123871e00898b849d5d64efa7961ef. Root scripts now build from existing source without regenerating catalogs or profiles. Main is still historical. See PROJECT_STATUS.md for current state.
+
+See docs/Studio-Plugin-Contract-Audit.md for actual current bridge semantics and unresolved contract issues. Integrated generation is still blocked pending validation.

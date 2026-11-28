@@ -11,3 +11,5 @@ Required before recovery approval:
 6. Record source commit, Studio version, plugin version, SHA-256 and test outcome for every release. CI artifact is not a production release.
 
 Import workflow 46088781644 passed on Node 24: 233 byte-identical files, runtime smoke tests and deterministic packaging. New CI independently gates version alignment, catalog parity, Studio tests and runtime packaging; inherited regression suite runs as a separate audit job (not silently ignored). Full legacy suite result pending. Hardware and visual tests remain outstanding.
+
+Both combined baseline jobs passed, inherited suite 31/32. Revised end-to-end assertions target exact v0.2.43 assets. Added tests/verify_recovered_runtime.py and tests/studio_browser_transfer.py; new CI results pending. No visual equivalence or hardware claims until actual tests pass.

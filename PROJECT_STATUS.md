@@ -10,16 +10,19 @@
 | Original installer | recovery/SC-Smart-Deck-v0.2.43-LIVE.zip preserved in GitHub; hash verified |
 | Auto Pages profile | Owner export verified: 22 pages/folders, 224 actions, 57 plugin keys, 167 PNGs all present in Studio audit registry. Raw owner export retained outside GitHub |
 | Catalog | Identical 83 runtime and Studio function IDs |
-| CI | Import run 46088781644 succeeded; full inherited regression suite compatibility audit and updated baseline CI pending |
+| CI | Import run 46088781644 succeeded; both updated baseline CI jobs passed; inherited suite 31/32 passed before correcting stale artwork assertions; rerun pending |
 | Pages | Previous configure-pages failure; deployment disabled during recovery |
 | Browser designs | Local storage not accessible; backup if personalized edits exist before migration |
 | Release | No production release or installation authorized |
 
 ## Next actions
 
-1. Inspect new CI results, distinguish obsolete assertions from actual runtime regressions. Do not change recovered bytes merely to satisfy old tests.
+1. Inspect revised end-to-end test and new browser transfer CI; prior 31/32 failure at old gear artwork assertion; update tests to actual v0.2.43 behavior without changing runtime.
 2. Review v2.1.10 border audit requirements and legacy branch unique changes; verify artwork and threshold behavior with actual browser and export tests.
 3. Complete runtime/Studio contract, including known G-force and quantum-fuel differences, before implementing generator. Preserve baseline unchanged.
 4. Validate hardware behavior and agree release gates; owner approval required for promotion or deletion.
 
 The original installer, Studio source and Auto Pages export are recovered. No further uploads required for the runtime. Personal Studio backup optional if edits exist. Historical evidence remains in RECOVERY.md.
+
+## Contract audit
+See docs/Studio-Plugin-Contract-Audit.md for 11 source-derived findings. New exact-byte and browser/bridge integration gates queued. Runtime and Studio rendering source unchanged. No further uploads needed.

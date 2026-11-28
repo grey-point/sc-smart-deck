@@ -1,0 +1,27 @@
+# Studio-to-plugin transfer audit (v2.1.9 / v0.2.43)
+
+Source: button-studio/src/app.js (compiledPack, exportAll, exportPluginBridge, drawDesign, drawMetricNumber); bridge/apply_button_studio.py; bridge/studio-runtime.js; exact runtime at 0cf9119046123871e00898b849d5d64efa7961ef. This is a current-state audit, not a production contract or authorization to change designs.
+
+## Existing contract
+
+- Editable project: SC-BUTTON-STUDIO-PROJECT v2; browser key sc-smart-deck-v2-config. General artwork export: SC-SMART-DECK-BUTTON-STUDIO v2, sample PNGs for saved states or selected family. Not a runtime bundle.
+- Actual plugin transfer: SC-BUTTON-STUDIO-PLUGIN-BRIDGE v1, targets package 0.2.43; bridge.json, glyph-atlas.json, 288px RGB/RGBA PNG templates and optional compressed RGBA sidecars. Selective saved states plus full edited rule/temperature families, atmosphere, unknown/unavailable controls, three transition states and complete quantum fuel family. Profile/custom keys excluded.
+- Bridge patches the exact entrypoint hooks, produces manifest 0.2.43.5, adds studio-runtime.js and studio-render-data.json; input untouched. Runtime maps moving -> updating, orange -> warning, chooses last matching ordered threshold. This is a working candidate mechanism, not a final integrated generator.
+
+## Discrepancies / release blockers
+
+| ID | Finding from source | Required validation or decision |
+|---|---|---|
+| C01 | G-force catalog and original runtime critical at >=5; accepted requirement >5 | Correct only in a later approved derived build, assert exact boundary |
+| C02 | Quantum fuel runtime has no custom bands; Studio export supplies full five-state family | Validate transfer-selected states at 75/50/25 and adjacent values |
+| C03 | Bridge validates version and entrypoint strings, not input archive hash; duplicate function/state keys overwrite silently; raw sidecar only dimension-checks PNG, not pixel equivalence | Verify exact baseline identity, unique state IDs, canonical coverage, PNG integrity and raw equality |
+| C04 | Export renders templates after waiting for symbol image only; original/deployed/layer/frame images may still load | Browser readiness and pixel checks; never ship black/partial art |
+| C05 | Browser metric values use native digit masks scaled from 55px and nominal centering; bridge uses font rasterized glyphs for non-55px and ink-centered placement | Compare actual preview/exported runtime pixels across samples, negative values and nondefault sizes; do not declare equivalent from PNG dimensions |
+| C06 | Adapter caches by PNG hash + formatted value; dynamic metadata, glyph size, position, color and function are not in key | Collision fixture with same shell but different number configuration |
+| C07 | Adapter missing-state classification applies only when generating a derived package; original runtime semantics differ | Explicit known/moving/unknown/unavailable tests across fresh/stale/on-foot; no optimistic telemetry |
+| C08 | Adapter returns a fixed custom warning image for MINOR FLASH/MAJOR FLASH before baseline timed renderer; custom power flash blank falls back to original asset | Verify actual timing and blank frames, define ownership |
+| C09 | Adapter custom controls take precedence over existing per-key/ship artwork; context-switch renderer bypasses Studio; some context labels dynamic | Decide precedence explicitly, distinguish static/manual and telemetry-driven routes; no personal profile mutation |
+| C10 | Artwork export README still mentions v0.2.8; actual bridge targets v0.2.43 | Correct user-facing labels during next authorized Studio revision; preserve historical source |
+| C11 | No bridge release evidence for complete family coverage or exact renderer output on current source | Browser test actual transfer, compare raw/PNG bytes, package and unchanged original input; subsequent full-state pixel/threshold suite |
+
+No runtime or Studio rendering changes made during this audit. Added CI gates to check exact recovered file bytes, built HTML profile-image hashes, disposable-project save/reload, actual transfer and bridge output. Tests in progress; any failures remain visible. Full visual/hardware validation remains separate.

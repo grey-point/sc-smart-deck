@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify exact recovered runtime bytes
+        run: python tests/verify_recovered_runtime.py
       - name: Verify version agreement
         run: |
           node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const root=JSON.parse(fs.readFileSync('package.json')); const p=JSON.parse(fs.readFileSync('com.jbj.sc-smart-deck.sdPlugin/package.json')); const m=JSON.parse(fs.readFileSync('com.jbj.sc-smart-deck.sdPlugin/manifest.json')); assert.equal(root.version,p.version); assert.equal(root.version,m.Version.split('.').slice(0,3).join('.'));"
@@ -37,3 +39,21 @@ jobs:
           node-version: '24'
       - name: Run full inherited test suite against recovered runtime
         run: npm test
+
+  studio-browser-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned browser test tooling
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Test Studio browser persistence and actual plugin transfer
+        run: python tests/studio_browser_transfer.py

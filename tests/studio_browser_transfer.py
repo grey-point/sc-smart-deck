@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Exercise the actual Studio browser export and existing bridge, locally in CI."""
+import base64, hashlib, io, json, pathlib, subprocess, tempfile, zipfile, zlib, sys
+from playwright.sync_api import sync_playwright
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'button-studio/bridge'))
+from apply_button_studio import decode_png
+def run():
+    subprocess.run([sys.executable,str(ROOT/'button-studio/src/build.py')],check=True)
+    with tempfile.TemporaryDirectory(prefix='sc-studio-audit-') as temp:
+        out=pathlib.Path(temp)
+        transfer=out/'transfer.zip'
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True)
+            ctx=browser.new_context(accept_downloads=True,viewport={'width':1600,'height':1000})
+            page=ctx.new_page()
+            errors=[]
+            page.on('pageerror',lambda err:errors.append(str(err)))
+            page.goto((ROOT/'button-studio/release/index.html').as_uri(),wait_until='load',timeout=120000)
+            page.wait_for_function("typeof CATALOG !== 'undefined' && CATALOG.length === 83")
+            page.evaluate("document.fonts.ready")
+            # Verify exact source PNG bytes for conventional profile keys.
+            original=page.evaluate("""() => Object.entries(ASSETS.r5Exact).map(([hash,src])=>[hash,src])""")
+            assert original, 'No exact profile artwork'
+            for digest,src in original:
+                assert hashlib.sha256(base64.b64decode(src.split(',',1)[1])).hexdigest()==digest, digest
+            print(f'{len(original)} unique profile artwork hashes verified in built HTML.')
+            # Edit a disposable project via the actual UI, then reload to test persistence.
+            page.evaluate("selectState('gear','on')")
+            page.locator('#editText').fill('GEAR\\nTEST')
+            page.locator('#borderStyle').select_option('hollow-thick')
+            for field,value in [('hollowExteriorHex','#00FE00'),('hollowInnerHex','#FE0000'),('interiorHex','#FFFFFF')]:
+                page.locator('#'+field).fill(value)
+                page.locator('#'+field).press('Tab')
+            page.locator('#saveDesign').click()
+            saved=page.evaluate("JSON.parse(localStorage.getItem('sc-smart-deck-v2-config')).designs['gear::on']")
+            assert saved['borderStyle']=='hollow-thick'
+            assert saved['hollowExteriorColor']=='#00FE00' and saved['hollowInnerColor']=='#FE0000'
+            page.reload(wait_until='load',timeout=120000)
+            page.evaluate("document.fonts.ready")
+            page.evaluate("selectState('gear','on')")
+            assert page.locator('#editText').input_value()=='GEAR\\nTEST'
+            assert page.locator('#hollowExteriorHex').input_value()=='#00FE00'
+            assert page.locator('#hollowInnerHex').input_value()=='#FE0000'
+            # The shipped transfer includes quantum, atmosphere and shared missing states.
+            with page.expect_download(timeout=180000) as dl:
+                page.locator('#exportBridge').click()
+            dl.value.save_as(str(transfer))
+            assert not errors, errors
+            browser.close()
+        with zipfile.ZipFile(transfer) as z:
+            assert z.testzip() is None
+            m=json.loads(z.read('bridge.json'))
+            assert (m['format'],m['version'],m['pluginVersion'])==('SC-BUTTON-STUDIO-PLUGIN-BRIDGE',1,'0.2.43')
+            funcs={f['id']:f for f in m['functions']}
+            states={(s['functionId'],s['state']):s for s in m['states']}
+            assert len(states)==len(m['states']) and len(funcs)==len(m['functions'])
+            assert ('gear','on') in states
+            assert all(('metric_quantum',s) in states for s in ['normal','caution','warning','critical','no_data'])
+            assert [(r['op'],r['value']) for r in funcs['metric_quantum']['rules']]==[('lte',75),('lte',50),('lte',25)]
+            assert all(('breathable',s) in states for s in ['on','off','unknown'])
+            assert all(('gear',s) in states for s in ['unknown','unavailable','updating'])
+            for item in states.values():
+                pixels=decode_png(z.read(item['file']))
+                if item.get('rgbaFile'):
+                    assert pixels==zlib.decompress(z.read(item['rgbaFile'])),item['file']
+            print(f'Actual Studio transfer: {len(funcs)} functions, {len(states)} unique PNG templates; PNG/raw sidecars match.')
+        original_archive=ROOT/'recovery/SC-Smart-Deck-v0.2.43-LIVE.zip'
+        with zipfile.ZipFile(original_archive) as outer:
+            baseline=out/'baseline.streamDeckPlugin'
+            baseline.write_bytes(outer.read('com.jbj.sc-smart-deck.streamDeckPlugin'))
+        original_hash=hashlib.sha256(baseline.read_bytes()).hexdigest()
+        result=out/'custom.streamDeckPlugin'
+        subprocess.run([sys.executable,str(ROOT/'button-studio/bridge/apply_button_studio.py'),'--plugin',str(baseline),'--studio',str(transfer),'--out',str(result)],check=True)
+        assert hashlib.sha256(baseline.read_bytes()).hexdigest()==original_hash
+        with zipfile.ZipFile(baseline) as old,zipfile.ZipFile(result) as new:
+            assert new.testzip() is None
+            prefix='com.jbj.sc-smart-deck.sdPlugin/'
+            compiled=json.loads(new.read(prefix+'bin/studio-render-data.json'))
+            assert len(compiled['states'])==len(states)
+            changed={name for name in old.namelist() if old.read(name)!=new.read(name)}
+            added=set(new.namelist())-set(old.namelist())
+            assert changed=={prefix+'manifest.json',prefix+'bin/plugin.js'},changed
+            assert added=={prefix+'bin/studio-runtime.js',prefix+'bin/studio-render-data.json'},added
+            assert set(old.namelist())<=set(new.namelist())
+            assert json.loads(new.read(prefix+'manifest.json'))['Version']=='0.2.43.5'
+            for filename in [prefix+'bin/plugin.js',prefix+'bin/studio-runtime.js']:
+                f=out/pathlib.Path(filename).name
+                f.write_bytes(new.read(filename))
+                subprocess.run(['node','--input-type=module','--check'],input=f.read_bytes(),check=True)
+        print('Bridge generated an isolated package; original bytes and all bundled profiles preserved.')
+if __name__=='__main__':run()
