@@ -28,3 +28,5 @@ Superseded/rejected: artwork-first workflow as principal UI; Extra Thick option;
 - Owner chose downloadable single HTML over hosting; Netlify prohibited. Restore independent swatches with project-local persistence and migration of prior v1 border/interior palettes. Private Actions artifact only after validation.
 
 - Owner's exact v2.2.0 backup is authoritative factory default source for v2.2.1. Do not normalize or reinterpret its artwork/threshold choices beyond existing Studio rendering rules; local changes still override defaults. Static profile/folder keys are Studio defaults/PNG exports, not runtime plugin actions.
+
+- The later owner backup saved 2026-11-28T03:09:59.483Z supersedes the first v2.2.1 factory-default snapshot. Preserve exact bytes and previous revision in history; no further behavior changes for this update.
