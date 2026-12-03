@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id);
 const COLORS = Object.freeze({white:'#FFFFFF',blue:'#009EE2',green:'#00FE00',red:'#FE0000',orange:'#FE7E00',yellow:'#FEFE00',purple:'#FE00FE'});
 const PALETTE_DIRS=new Set(['white','blue','green','red','orange','yellow','purple']);
-const DEFAULT = {version:3,backgroundTreatment:'black',borderLayout:'standalone',pairArt:'',pairLabel:'',pairGap:12,role:'current',artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',font:'uav',size:34,autoFit:false,uppercase:true,spacing:0,textY:220,lineSpacing:1.12,glyphScale:100,symbolCut:176,glyphX:0,glyphY:0};
+const DEFAULT = {version:3,stripeColor:'#FE0000',backgroundTreatment:'black',borderLayout:'standalone',pairArt:'',pairLabel:'',pairGap:12,role:'current',artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',font:'uav',size:34,autoFit:false,uppercase:true,spacing:0,textY:220,lineSpacing:1.12,glyphScale:100,symbolCut:176,glyphX:0,glyphY:0};
 const PRESETS = {
  power:{artwork:'power',borderStyle:'thick',borderColor:'#FFFFFF',interiorColor:'#00FE00',composition:'original',label:'POWER',role:'current'},
  wings:{artwork:'wings',borderStyle:'thin',borderColor:'#FFFFFF',interiorColor:'#FFFFFF',composition:'original',label:'WING TOGL',role:'action'},
@@ -29,6 +29,11 @@ let sets = safeJSON(storage.getItem('sc-studio-states-v1'),null)||{
  off:{border:'#FFFFFF',interior:'#FFFFFF',label:''},
  unknown:{border:'#FFFFFF',interior:'#FEFE00',label:''}
 };
+const DEFAULT_SWATCHES=Object.values(COLORS);
+function loadSwatchPalette(type){const raw=safeJSON(storage.getItem('sc-studio-palette-'+type+'-v1'),null);return Array.isArray(raw)?[...new Set(raw.map(x=>String(x).toUpperCase()).filter(isHex))].slice(0,32):[...DEFAULT_SWATCHES]}
+const swatchPalettes={border:loadSwatchPalette('border'),interior:loadSwatchPalette('interior')};
+const swatchEditing={border:false,interior:false};
+function storeSwatches(type){storage.setItem('sc-studio-palette-'+type+'-v1',JSON.stringify(swatchPalettes[type]))}
 let history=[],future=[],activeTab='design',zip=null,fontFaceName=null,fontStatusText='Exact font is not loaded',loadedZip=false,selectedAssetInfo=null,libPage=0,libResults=[],libraryReq=0;
 const PAGE=36;
 const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -48,24 +53,43 @@ for(const [name,o] of Object.entries(EMBEDDED)){
  if(o.full)artImages.set(name+'.full',image(o.full));
  if(o.symbol)artImages.set(name+'.symbol',image(o.symbol));
 }
-function displayColorButtons(type){let el=$(type+'Colors');el.replaceChildren();for(const [key,value] of Object.entries(COLORS)){
- const b=document.createElement('button');b.className='swatch';b.type='button';b.title=key;b.setAttribute('aria-label',key+' '+type+' color');b.dataset.color=value;b.style.setProperty('--c',value);b.onclick=()=>change(type+'Color',value);el.append(b);
- }}
-for(const type of ['border','interior'])displayColorButtons(type);
+function displayColorButtons(type){const el=$(type+'Colors');el.replaceChildren();for(const value of swatchPalettes[type]){
+ const label=Object.entries(COLORS).find(([,v])=>v===value)?.[0]||value;
+ const b=document.createElement('button');b.className='swatch'+(swatchEditing[type]?' editing':'');b.type='button';b.title=swatchEditing[type]?'Remove '+label+' from '+type+' presets':'Select '+label;b.setAttribute('aria-label',b.title);b.dataset.color=value;b.style.setProperty('--c',value);
+ b.onclick=()=>{if(swatchEditing[type]){swatchPalettes[type]=swatchPalettes[type].filter(x=>x!==value);storeSwatches(type);displayColorButtons(type);updateSwatchSelection(type);toast(label+' removed from '+type+' palette.');}else change(type+'Color',value)};
+ el.append(b);
+ }
+ updateSwatchSelection(type);
+}
+function updateSwatchSelection(type){for(const b of $(type+'Colors').children)b.classList.toggle('selected',b.dataset.color.toUpperCase()===hex(m[type+'Color']));
+ const edit=$(type+'EditPalette');if(edit)edit.textContent=swatchEditing[type]?'Done removing':'Edit colors';
+ const hint=$(type+'PaletteHint');if(hint)hint.textContent=swatchEditing[type]?'Click a swatch to remove it.  The current icon color will not change.':swatchPalettes[type].length+' saved colors · custom colors are always available.';
+}
+for(const type of ['border','interior']){
+ displayColorButtons(type);
+ $(type+'AddColor').onclick=()=>{const v=$(type+'Color').value.toUpperCase();if(swatchPalettes[type].includes(v)){toast('That color is already saved.');return}if(swatchPalettes[type].length>=32){toast('Maximum 32 saved colors per palette.');return}swatchPalettes[type].push(v);storeSwatches(type);displayColorButtons(type);toast(v+' saved to '+type+' palette.');};
+ $(type+'EditPalette').onclick=()=>{swatchEditing[type]=!swatchEditing[type];displayColorButtons(type);};
+ $(type+'ResetPalette').onclick=()=>{swatchPalettes[type]=[...DEFAULT_SWATCHES];swatchEditing[type]=false;storeSwatches(type);displayColorButtons(type);toast(type+' swatches reset to original seven.');};
+}
 function updateControls(){
- $('role').value=m.role;$('composition').value=m.composition;$('label').value=m.label;$('fontSelect').value='uav';
- $('autoFit').checked=false;$('uppercase').checked=m.uppercase; $('backgroundTreatment').value=m.backgroundTreatment; $('borderLayout').value=m.borderLayout; $('fontSizeNumber').value=m.size; $('pairGap').value=m.pairGap; $('pairGapValue').textContent=m.pairGap+' px'; $('pairLabel').value=m.pairLabel||''; updateFontStatus();
+ $('role').value=m.role;$('composition').value=m.composition;if(document.activeElement!==$('label'))$('label').value=m.label;$('fontSelect').value='uav';
+ $('autoFit').checked=false;$('uppercase').checked=m.uppercase; $('backgroundTreatment').value=m.backgroundTreatment; $('stripeColorPanel').classList.toggle('hidden',m.backgroundTreatment!=='striped');$('stripeColor').value=hex(m.stripeColor,'#FE0000');$('stripeColorText').textContent=hex(m.stripeColor,'#FE0000'); $('borderLayout').value=m.borderLayout; $('fontSizeNumber').value=m.size; $('pairGap').value=m.pairGap; $('pairGapValue').textContent=m.pairGap+' px'; $('pairLabel').value=m.pairLabel||''; updateFontStatus();
  $('selectedArtwork').value=artTitle(m.artwork);$('preset').value='custom';
  for(const b of $('borderStyle').querySelectorAll('button'))b.classList.toggle('selected',b.dataset.value===m.borderStyle);
  for(const type of ['border','interior']){
   $(type+'Color').value=hex(m[type+'Color']);$(type+'ColorText').textContent=hex(m[type+'Color']);
-  for(const b of $(type+'Colors').children)b.classList.toggle('selected',b.dataset.color.toLowerCase()===hex(m[type+'Color']).toLowerCase());
+  updateSwatchSelection(type);
  }
  for(const field of ['size','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY']){
   $(field).value=m[field];$(field+'Readout').textContent=m[field]+(field==='size'?'px':field==='glyphScale'?'%':'');
  }
  const edit=['editable','text'].includes(m.composition),glyph=['editable','symbol'].includes(m.composition);
  $('editablePanel').classList.toggle('hidden',!edit);$('glyphPanel').classList.toggle('hidden',!glyph);
+ const needsFont=['editable','text'].includes(m.composition)&&Boolean(m.label);
+ const fontNotice=$('textRequired');
+ fontNotice.hidden=!needsFont||!!fontFaceName;
+ if(!fontNotice.hidden)fontNotice.innerHTML='Custom text is active, but the <strong>exact UAV OSD Sans Mono</strong> font is not loaded.  Choose your .ttf or .otf in the field below, or <a href="https://nicholaskruse.com/work/uavosd" target="_blank" rel="noopener noreferrer">get the original font from its designer</a>.  Text rendering and PNG export are unavailable until the correct font is loaded.';
+ $('customTextHint').textContent=m.composition==='original'?'Typing here switches to Symbol + editable text; the original lettering is retained until you edit.':'Editable label active.  Your font size is fixed, and long lines generate an overflow warning.';
  $('compositionHint').textContent={original:'Original source symbol and lettering, with source typography preserved.',editable:'Symbol comes from the selected original.  Text is editable and uses the loaded local font if available.',symbol:'Only the original symbol, with its text removed by the cutoff control.',text:'Custom text only.  No symbol.'}[m.composition];
  $('favoriteArt').textContent=(favorites.has(m.artwork)?'★ Remove favorite':'☆ Favorite artwork');
  $('saveNote').textContent='Autosaved on this browser · private'; updateLayoutHint(); updatePairControls();
@@ -83,8 +107,8 @@ $('preset').onchange=e=>{if(PRESETS[e.target.value])patch({...DEFAULT,...PRESETS
 $('borderStyle').onclick=e=>{const t=e.target.closest('button[data-value]');if(t)change('borderStyle',t.dataset.value)};
 for(const type of ['border','interior'])$(type+'Color').oninput=e=>change(type+'Color',e.target.value.toUpperCase());
 $('composition').onchange=e=>change('composition',e.target.value);
-$('label').oninput=e=>change('label',e.target.value);
-$('fontSelect').onchange=()=>change('font','uav'); $('backgroundTreatment').onchange=e=>change('backgroundTreatment',e.target.value); $('borderLayout').onchange=e=>change('borderLayout',e.target.value); $('fontSizeNumber').onchange=e=>change('size',clamp(e.target.value,15,70)); $('pairLabel').oninput=e=>change('pairLabel',e.target.value); $('pairGap').oninput=e=>change('pairGap',Number(e.target.value));
+$('label').oninput=e=>{const text=e.target.value; if(m.composition==='original'||m.composition==='symbol')patch({label:text,composition:'editable'});else change('label',text);};
+$('fontSelect').onchange=()=>change('font','uav'); $('backgroundTreatment').onchange=e=>change('backgroundTreatment',e.target.value);$('stripeColor').oninput=e=>change('stripeColor',e.target.value.toUpperCase()); $('borderLayout').onchange=e=>change('borderLayout',e.target.value); $('fontSizeNumber').onchange=e=>change('size',clamp(e.target.value,15,70)); $('pairLabel').oninput=e=>change('pairLabel',e.target.value); $('pairGap').oninput=e=>change('pairGap',Number(e.target.value));
 $('autoFit').onchange=()=>{};
 $('uppercase').onchange=e=>change('uppercase',e.target.checked);
 for(const field of ['size','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY'])$(field).oninput=e=>change(field,Number(e.target.value));
@@ -112,14 +136,14 @@ function readFontNames(buffer){
 async function loadFont(blob){
  const name='SCVerifiedUAVOSDSansMono';const buf=await blob.arrayBuffer();
  const face=new FontFace(name,buf);await face.load();document.fonts.add(face);
- fontFaceName=name;fontStatusText='EXACT UAV OSD SANS MONO · VERIFIED USER FONT';updateFontStatus();render();
+ fontFaceName=name;fontStatusText='EXACT UAV OSD SANS MONO · VERIFIED USER FONT';updateControls();
  try{await putDB('localFont',blob)}catch{}
 }
 async function useInstalledUAV(){
  if(fontFaceName)return true;
  for(const candidate of ['UAV OSD Sans Mono','UAV OSD Sans Mono Regular','UAVOSDSansMono']){
   try{const face=new FontFace('SCVerifiedUAVOSDSansMono',`local("${candidate}")`);await face.load();document.fonts.add(face);
-   fontFaceName='SCVerifiedUAVOSDSansMono';fontStatusText='EXACT UAV OSD SANS MONO · INSTALLED';updateFontStatus();render();return true
+   fontFaceName='SCVerifiedUAVOSDSansMono';fontStatusText='EXACT UAV OSD SANS MONO · INSTALLED';updateControls();return true
   }catch{}
  }updateFontStatus();return false;
 }
@@ -163,6 +187,9 @@ function borderMaskFor(model){
 }
 function draw(model,g,warnings=[]){
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.clearRect(0,0,288,288);g.fillStyle='#000000';g.fillRect(0,0,288,288);
+ if(model.backgroundTreatment==='striped'){
+  const stripes=artImages.get('background_stripes.full');const layer=tint(stripes,model.stripeColor||'#FE0000');if(layer)g.drawImage(layer,0,0);
+ }
  if(model.backgroundTreatment==='illuminated'){
   const pan=artImages.get('illum_panel.full');
   if(pan?.complete&&pan.naturalWidth){const b=tint(pan,'#232323');if(b){
@@ -303,11 +330,11 @@ function updateLibrary(){const query=$('search').value.trim().toLowerCase().repl
  libResults=gallery.filter(it=>{if($('categoryFilter').value!=='all'&&it.category!==$('categoryFilter').value)return false;if($('favoritesOnly').checked&&!favorites.has(libId(it))&&!favorites.has(it.id))return false;const search=(it.title+' '+it.category+' '+it.source).toLowerCase().replace(/[-_]/g,' ');return terms.every(term=>search.includes(term))});
  libResults.sort((a,b)=>Number(b.featured)-Number(a.featured)||Number(favorites.has(libId(b)))-Number(favorites.has(libId(a)))||a.title.localeCompare(b.title));
  const pages=Math.max(1,Math.ceil(libResults.length/PAGE));libPage=Math.min(libPage,pages-1);
- $('libSummary').textContent=`${libResults.length.toLocaleString()} unique white artworks · ${loadedZip?'image previews ready':'load ZIP for full previews'}`;
+ $('libSummary').textContent=`${libResults.length.toLocaleString()} unique white artworks · ${loadedZip?'all images ready to edit':'original archive required for full previews'}`;
  $('pageStatus').textContent=`Page ${libPage+1} / ${pages}`;$('prevPage').disabled=!libPage;$('nextPage').disabled=libPage>=pages-1;
  const frag=document.createDocumentFragment(),previews=[];
  for(const item of libResults.slice(libPage*PAGE,(libPage+1)*PAGE)){const id=libId(item);const b=document.createElement('button');b.className='libItem'+(m.artwork===id?' active':'');b.title=item.source;b.dataset.id=id;
- const preview=document.createElement('div');preview.className='placeholder';preview.textContent=loadedZip?'Loading…':'ZIP';b.append(preview);
+ const preview=document.createElement('div');preview.className='placeholder';preview.textContent=loadedZip?'Loading…':'Import ZIP';b.append(preview);
  const name=document.createElement('div');name.className='iname';name.textContent=item.title;b.append(name);
  const info=document.createElement('div');info.className='labelmini';info.textContent=item.category+' · '+item.quality;b.append(info);
  if(favorites.has(id)){const star=document.createElement('span');star.className='star';star.textContent='★';b.append(star)}
@@ -341,13 +368,13 @@ function canonicalPath(p){const parts=String(p).split('/');return parts.filter((
 function canonicalArtId(id){if(typeof id!=='string'||!id.startsWith('archive:'))return id;
  return 'archive:'+canonicalPath(id.slice(8))}
 function cleanModel(x){const d=defaults();let src=x||{};
- if(src.border&&src.interior)src={...src,borderStyle:src.border.style,borderLayout:src.border.layout,borderColor:src.border.color,interiorColor:src.interior.color,artwork:src.interior.assetId||src.interior.artwork,composition:src.interior.composition||src.composition,label:src.text?.value??src.interior.label,size:src.text?.fontSizePx??src.size,spacing:src.text?.trackingPx??src.spacing,textY:src.text?.y??src.textY,lineSpacing:src.text?.lineSpacing??src.lineSpacing,uppercase:src.text?.uppercase??src.uppercase,backgroundTreatment:src.background?.treatment||'black',pairArt:src.group?.pairArt||'',pairLabel:src.group?.pairLabel||'',pairGap:src.group?.gap??12,role:src.role||'action'};
- const allowed=['role','artwork','borderStyle','borderLayout','borderColor','interiorColor','composition','label','font','size','uppercase','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY','backgroundTreatment','pairArt','pairLabel','pairGap'];
+ if(src.border&&src.interior)src={...src,borderStyle:src.border.style,borderLayout:src.border.layout,borderColor:src.border.color,interiorColor:src.interior.color,artwork:src.interior.assetId||src.interior.artwork,composition:src.interior.composition||src.composition,label:src.text?.value??src.interior.label,size:src.text?.fontSizePx??src.size,spacing:src.text?.trackingPx??src.spacing,textY:src.text?.y??src.textY,lineSpacing:src.text?.lineSpacing??src.lineSpacing,uppercase:src.text?.uppercase??src.uppercase,backgroundTreatment:src.background?.treatment||'black',stripeColor:src.background?.stripeColor||'#FE0000',pairArt:src.group?.pairArt||'',pairLabel:src.group?.pairLabel||'',pairGap:src.group?.gap??12,role:src.role||'action'};
+ const allowed=['role','artwork','borderStyle','borderLayout','borderColor','interiorColor','composition','label','font','size','uppercase','spacing','textY','lineSpacing','glyphScale','symbolCut','glyphX','glyphY','backgroundTreatment','stripeColor','pairArt','pairLabel','pairGap'];
  for(const k of allowed)if(src[k]!==undefined)d[k]=src[k];
- d.borderColor=hex(d.borderColor);d.interiorColor=hex(d.interiorColor);
+ d.borderColor=hex(d.borderColor);d.interiorColor=hex(d.interiorColor);d.stripeColor=hex(d.stripeColor,'#FE0000');
  if(!['thin','thick','none','fade'].includes(d.borderStyle))d.borderStyle='thin';
  if(!['standalone','left-cap','right-cap','top-cap','bottom-cap','horizontal-middle','vertical-middle'].includes(d.borderLayout))d.borderLayout='standalone';
- if(!['black','illuminated'].includes(d.backgroundTreatment))d.backgroundTreatment='black';
+ if(!['black','illuminated','striped'].includes(d.backgroundTreatment))d.backgroundTreatment='black';
  if(!['original','editable','symbol','text'].includes(d.composition))d.composition='original';
  d.artwork=canonicalArtId(d.artwork);d.pairArt=canonicalArtId(d.pairArt);
  d.label=String(d.label||'').slice(0,72);d.pairLabel=String(d.pairLabel||'').slice(0,72);
@@ -359,7 +386,7 @@ function cleanModel(x){const d=defaults();let src=x||{};
 }
 function openEdges(layout){return {'left-cap':['right'],'right-cap':['left'],'top-cap':['bottom'],'bottom-cap':['top'],'horizontal-middle':['left','right'],'vertical-middle':['top','bottom']}[layout]||[]}
 function recipe(){return {format:'SC-SMART-DECK-ICON-RECIPE',version:3,
- canvas:{width:288,height:288,color:'#000000'},background:{treatment:m.backgroundTreatment},
+ canvas:{width:288,height:288,color:'#000000'},background:{treatment:m.backgroundTreatment,stripeColor:m.stripeColor},
  border:{style:m.borderStyle,color:m.borderColor,layout:m.borderLayout,openEdges:openEdges(m.borderLayout)},
  interior:{assetId:m.artwork,color:m.interiorColor,composition:m.composition},
  text:{value:m.label,font:'local-uav-osd-sans-mono',fontSizePx:m.size,trackingPx:m.spacing,lineSpacing:m.lineSpacing,y:m.textY,align:'center',uppercase:m.uppercase},
@@ -385,7 +412,10 @@ function download(blob,name){const url=URL.createObjectURL(blob),a=document.crea
 async function canvasBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG conversion failed')),'image/png'))}
 const baseFilename=()=>`SC-${slug(m.artwork.replace(/^archive:/,''))}-${m.borderStyle}-${slug(colorName(m.borderColor))}-${slug(colorName(m.interiorColor))}`;
 async function downloadPNG(){assertFont(m);download(await canvasBlob(canvas),baseFilename()+'.png');toast('288 × 288 PNG exported.')}
-$('downloadPng').onclick=()=>downloadPNG().catch(e=>toast('Export blocked: '+e.message));
+$('downloadPng').onclick=()=>downloadPNG().catch(e=>{
+ if(!fontFaceName&&requiresUAV(m)){switchTab('design');$('fontFile').scrollIntoView({block:'center',behavior:'smooth'});$('fontFile').focus();}
+ toast('Export blocked: '+e.message);
+});
 function exportRecipe(){download(new Blob([JSON.stringify(recipe(),null,2)],{type:'application/json'}),baseFilename()+'.json')}
 $('downloadRecipe').onclick=exportRecipe;$('exportJson').onclick=exportRecipe;
 function copyText(t){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(t)}const el=document.createElement('textarea');el.value=t;document.body.append(el);el.select();document.execCommand('copy');el.remove();return Promise.resolve()}
@@ -463,19 +493,19 @@ $('exportPair').onclick=async()=>{try{
 // Restore cached material or activate the self-contained full-library edition.
 (async()=>{
  try{const blob=await getDB('localFont');if(blob)await loadFont(blob);else await useInstalledUAV()}catch{await useInstalledUAV()}
- const inline=$('embeddedOriginalArchive');
+ const fullArchive=$('embeddedOriginalArchive');
+ const inline=fullArchive||$('embeddedWhiteArchive');
  if(inline){try{
-  $('archiveStatus').textContent='Loading bundled original library…';
-  // The full-library edition contains the user's own source ZIP in base64.
+  $('archiveStatus').textContent='Loading the bundled white artwork library…';
   const raw=atob(inline.textContent.trim());const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  inline.remove(); zip=new ZipSource(bytes.buffer);loadedZip=true;
+  inline.remove();zip=new ZipSource(bytes.buffer);loadedZip=true;
   const count=[...zip.files.keys()].filter(k=>k.toLowerCase().endsWith('.png')).length;
-  $('archiveStatus').textContent=`${gallery.length.toLocaleString()} distinct white artworks, indexed from ${count.toLocaleString()} original PNGs.`;
-  $('libraryBadge').textContent=`${gallery.length.toLocaleString()} unique artworks`;
+  $('archiveStatus').textContent=fullArchive?`${gallery.length.toLocaleString()} unique white artworks ready from ${count.toLocaleString()} original color variants.`:`${gallery.length.toLocaleString()} unique white artworks ready, no extra ZIP required.  Load the complete source ZIP only if you need another color variant.`;
+  $('libraryBadge').textContent=`${gallery.length.toLocaleString()} editable originals`;
   updateLibrary();if(m.artwork.startsWith('archive:'))await ensureArtLoaded(m.artwork);
   return;
- }catch(e){console.warn('Embedded archive unavailable',e);toast('Full library could not initialize: '+e.message)}}
+ }catch(e){console.error('Bundled library failed',e);$('archiveStatus').textContent='Bundled artwork failed to load: '+e.message+'.  You can still import the original ZIP.';toast('Library error: '+e.message)}}
  try{const blob=await getDB('iconArchive');if(blob){await initZip(blob,false);toast('Your original icon library was restored from local cache.')}}catch(e){console.warn('Archive restore skipped:',e)}
 })();
 window.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k==='s'){e.preventDefault();switchTab('recipes');saveRecipe()}else if(k==='e'){e.preventDefault();downloadPNG()}else if(k==='z'&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement)){e.preventDefault();e.shiftKey?redo():undo()}});
